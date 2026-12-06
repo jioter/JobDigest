@@ -9,5 +9,5 @@
   "lever": ["spotify"],
   "remoteok": true,
   "minScore": 70,
-  "maxScoredPerRun": 20
+  "maxScoredPerRun": 15
 }

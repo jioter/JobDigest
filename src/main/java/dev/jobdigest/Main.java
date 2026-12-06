@@ -24,7 +24,7 @@ public class Main {
         JsonNode cfg = Net.M.readTree(Files.readString(Path.of("sources.json")));
         String cv = Files.readString(Path.of("cv.md"));
         int minScore = cfg.path("minScore").asInt(70);
-        int maxScoredPerRun = cfg.path("maxScoredPerRun").asInt(20);
+        int maxScoredPerRun = cfg.path("maxScoredPerRun").asInt(15);
 
         List<Job> fetched = Sources.fetchAll(cfg);
         List<Job> relevant = fetched.stream().filter(j -> Sources.matches(cfg, j)).toList();
@@ -33,39 +33,43 @@ public class Main {
         Supabase db = new Supabase();
         System.out.println("new rows: " + db.insertNew(relevant));
 
-        Gemini ai = new Gemini();
-        Telegram tg = new Telegram();
-        int sent = 0;
         List<JsonNode> rows = new ArrayList<>();
         db.unscored(maxScoredPerRun).forEach(rows::add);
-        long deadline = System.currentTimeMillis() + 10 * 60_000L;
-        for (int start = 0; start < rows.size(); start += 5) {
-            if (System.currentTimeMillis() > deadline) {
-                System.err.println("time budget reached, rest next run");
-                break;
-            }
-            List<JsonNode> chunk = rows.subList(start, Math.min(start + 5, rows.size()));
-            Map<Long, Gemini.Result> results;
+        if (rows.isEmpty()) {
+            System.out.println("nothing to score, no Gemini call");
+            return;
+        }
+
+        Map<Long, Gemini.Result> results;
+        try {
+            results = new Gemini().scoreBatch(cv, rows);
+        } catch (Gemini.QuotaExceeded e) {
+            System.err.println("Gemini quota: " + e.getMessage());
+            System.err.println("Stopping; " + rows.size() + " jobs stay unscored for the next run.");
+            return;
+        } catch (Exception e) {
+            List<Long> ids = rows.stream().map(row -> row.path("id").asLong()).toList();
+            System.err.println("batch " + ids + " failed: " + e.getMessage());
+            return;
+        }
+
+        Telegram tg = new Telegram();
+        int sent = 0;
+        int scored = 0;
+        for (JsonNode row : rows) {
+            long id = row.path("id").asLong();
+            Gemini.Result result = results.get(id);
+            if (result == null) continue;
             try {
-                results = ai.scoreBatch(cv, chunk);
+                boolean send = result.score() >= minScore;
+                if (send) { tg.send(Telegram.format(row, result)); sent++; }
+                db.update(id, Map.of("score", result.score(), "verdict", result.verdict(),
+                        "summary", result.summary(), "notified", send));
+                scored++;
             } catch (Exception e) {
-                List<Long> ids = chunk.stream().map(row -> row.path("id").asLong()).toList();
-                System.err.println("batch " + ids + " failed: " + e.getMessage());
-                continue;
-            }
-            for (JsonNode row : chunk) {
-                long id = row.get("id").asLong();
-                Gemini.Result result = results.get(id);
-                try {
-                    boolean send = result.score() >= minScore;
-                    if (send) { tg.send(Telegram.format(row, result)); sent++; }
-                    db.update(id, Map.of("score", result.score(), "verdict", result.verdict(),
-                            "summary", result.summary(), "notified", send));
-                } catch (Exception e) {
-                    System.err.println("job " + id + " failed: " + e.getMessage());
-                }
+                System.err.println("job " + id + " failed: " + e.getMessage());
             }
         }
-        System.out.println("sent to Telegram: " + sent);
+        System.out.printf("scored=%d sent=%d%n", scored, sent);
     }
 }
