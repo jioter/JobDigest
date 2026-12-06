@@ -18,7 +18,11 @@ final class Net {
             .build();
 
     static HttpResponse<String> send(HttpRequest.Builder b) throws Exception {
-        return client.send(b.timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofString());
+        return send(b, Duration.ofSeconds(30));
+    }
+
+    static HttpResponse<String> send(HttpRequest.Builder b, Duration timeout) throws Exception {
+        return client.send(b.timeout(timeout).build(), HttpResponse.BodyHandlers.ofString());
     }
 
     static String get(String url) throws Exception {
