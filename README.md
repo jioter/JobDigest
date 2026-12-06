@@ -1,1 +1,41 @@
 # JobDigest
+
+JobDigest collects vacancies from configured job boards and RSS feeds, filters them by keywords, scores relevant jobs against a candidate CV with Gemini, stores results in Supabase, and sends qualifying jobs to Telegram.
+
+## Requirements
+
+- Java 21
+- Maven 3.9 or later
+- A Supabase project with the `jobs` table expected by the application
+- Gemini API access and a Telegram bot/chat
+
+## Configuration
+
+Configure the vacancy sources and scoring limits in `sources.json`. Every provider entry belongs to the `sources` list; supported `type` values are `rss`, `greenhouse`, `lever`, and `remoteok`. Set `enabled` to `false` to pause an entry without removing it.
+
+Provide secrets and runtime overrides through environment variables:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `CV_TEXT` | Yes | Candidate CV text used for scoring; keep it in a secret store, not in the repository. |
+| `SUPABASE_URL` | Yes | Supabase project URL. |
+| `SUPABASE_SERVICE_KEY` | Yes | Supabase service key. |
+| `GEMINI_API_KEY` | Yes | Gemini API key. |
+| `TELEGRAM_BOT_TOKEN` | Yes | Telegram bot token. |
+| `TELEGRAM_CHAT_ID` | Yes | Destination chat identifier. |
+| `SOURCES_CONFIG_PATH` | No | Path to the source JSON file; defaults to `sources.json`. |
+| `GEMINI_MODEL` | No | Gemini model name; defaults to the value in `Constants`. |
+| `GEMINI_THINKING` | No | Gemini thinking level; defaults to the value in `Constants`. |
+| `GEMINI_API_BASE_URL` | No | Gemini API base URL override. |
+
+For local execution, export the variables in your shell and run:
+
+```bash
+mvn test exec:java
+```
+
+The scheduled GitHub Actions workflow uses repository/environment secrets and runs unit tests before starting the digest.
+
+## Project map
+
+See [`FEATURE_MAP.md`](FEATURE_MAP.md) for the application flow and package responsibilities. Coding and refactoring conventions are in [`AGENTS.md`](AGENTS.md).

@@ -1,9 +1,8 @@
-package dev.jobdigest;
+package dev.jobdigest.domain;
 
-record Job(String source, String id, String title, String company, String url,
+public record Job(String source, String id, String title, String company, String url,
                   String location, String description, String publishedAt) {
-
-    String uid() {
+    public String uid() {
         return source + ":" + (id != null && !id.isBlank() ? id : url);
     }
 }
