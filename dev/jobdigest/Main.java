@@ -8,7 +8,18 @@ import java.util.List;
 import java.util.Map;
 
 public class Main {
-    public static void main(String[] args) throws Exception {
+
+    public static void main(String[] args) {
+        try {
+            run();
+        } catch (Throwable t) {
+            System.err.println("FATAL: " + t);
+            t.printStackTrace();
+            System.exit(1);
+        }
+    }
+
+    private static void run() throws Exception {
         JsonNode cfg = Net.M.readTree(Files.readString(Path.of("sources.json")));
         String cv = Files.readString(Path.of("cv.md"));
         int minScore = cfg.path("minScore").asInt(70);
@@ -36,6 +47,5 @@ public class Main {
                 System.err.println("job " + id + " failed: " + e.getMessage());
             }
         }
-        System.out.println("sent to Telegram: " + sent);
-    }
+        System.out.println("sent to Telegram: " + sent);    }
 }
