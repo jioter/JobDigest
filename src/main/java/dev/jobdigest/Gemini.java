@@ -20,7 +20,7 @@ final class Gemini {
 
     private final String GEMINI_API_KEY = Net.env("GEMINI_API_KEY");
     // Model names change over time: check Google AI Studio and override via GEMINI_MODEL if needed.
-    private final String GEMINI_MODEL = System.getenv().getOrDefault("GEMINI_MODEL", "gemini-2.5-flash");
+    private final String GEMINI_MODEL = System.getenv().getOrDefault("GEMINI_MODEL", "gemini-3.5-flash");
 
     Result score(String cv, JsonNode job) throws Exception {
         String prompt = "CANDIDATE CV:\n" + cv + "\n\n---\nVACANCY\nTitle: " + job.path("title").asText()
