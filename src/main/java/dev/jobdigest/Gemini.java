@@ -65,6 +65,7 @@ final class Gemini {
         gc.putObject("thinkingConfig")
                 .put("thinkingLevel", System.getenv().getOrDefault("GEMINI_THINKING", "LOW"));
 
+        String lastFailure = "no response";
         for (int attempt = 1; attempt <= 3; attempt++) {
             HttpResponse<String> response;
             try {
@@ -75,37 +76,70 @@ final class Gemini {
                         .POST(HttpRequest.BodyPublishers.ofString(body.toString())),
                         Duration.ofSeconds(90));
             } catch (java.net.http.HttpTimeoutException e) {
-                System.err.println("Gemini timed out (attempt " + attempt + ")");
+                lastFailure = "request timed out";
+                System.err.println("Gemini timed out (attempt " + attempt + "/3)");
+                if (attempt < 3) Thread.sleep(attempt * 10_000L);
                 continue;
             }
 
             if (response.statusCode() == 429 || response.statusCode() >= 500) {
-                Thread.sleep(attempt * 20_000L);
+                lastFailure = "HTTP " + response.statusCode() + ": " + responseSummary(response.body());
+                System.err.println("Gemini HTTP " + response.statusCode() + " (attempt " + attempt + "/3)");
+                if (attempt < 3) Thread.sleep(retryDelayMillis(response, attempt));
                 continue;
             }
 
             if (response.statusCode() / 100 != 2)
                 throw new RuntimeException("Gemini HTTP " + response.statusCode() + ": " + response.body());
-            String text = Net.json(response.body()).at("/candidates/0/content/parts/0/text").asText();
-            JsonNode node = Net.json(text);
 
-            Thread.sleep(5_000); // stay under free-tier requests/minute
-
-            Map<Long, Result> results = new LinkedHashMap<>();
-            JsonNode resultList = node.path("results");
-            if (!resultList.isArray()) throw new RuntimeException("Gemini response is missing results array");
-            for (JsonNode result : resultList) {
-                long id = result.path("id").asLong(-1);
-                if (!expectedIds.contains(id) || results.containsKey(id))
-                    throw new RuntimeException("Gemini returned invalid or duplicate job id: " + id);
-                int score = Math.clamp(result.path("score").asInt(0), 0, 100);
-                results.put(id, new Result(score, result.path("verdict").asText(""),
-                        result.path("summary").asText("")));
+            Map<Long, Result> results;
+            try {
+                String text = Net.json(response.body()).at("/candidates/0/content/parts/0/text").asText();
+                results = parseResults(text, expectedIds);
+            } catch (Exception e) {
+                lastFailure = "invalid Gemini JSON response: " + e.getMessage();
+                System.err.println("Gemini returned invalid JSON (attempt " + attempt + "/3): " + e.getMessage());
+                if (attempt < 3) Thread.sleep(attempt * 5_000L);
+                continue;
             }
-            if (!results.keySet().equals(expectedIds))
-                throw new RuntimeException("Gemini returned an incomplete batch result");
+            Thread.sleep(5_000); // stay under free-tier requests/minute
             return results;
         }
-        throw new RuntimeException("Gemini rate-limited or unavailable");
+        throw new RuntimeException("Gemini failed after 3 attempts: " + lastFailure);
+    }
+
+    private static Map<Long, Result> parseResults(String text, Set<Long> expectedIds) throws Exception {
+        JsonNode node = Net.json(text);
+        Map<Long, Result> results = new LinkedHashMap<>();
+        JsonNode resultList = node.path("results");
+        if (!resultList.isArray()) throw new RuntimeException("response is missing results array");
+        for (JsonNode result : resultList) {
+            long id = result.path("id").asLong(-1);
+            if (!expectedIds.contains(id) || results.containsKey(id))
+                throw new RuntimeException("response contains invalid or duplicate job id: " + id);
+            int score = Math.clamp(result.path("score").asInt(0), 0, 100);
+            results.put(id, new Result(score, result.path("verdict").asText(""),
+                    result.path("summary").asText("")));
+        }
+        if (!results.keySet().equals(expectedIds))
+            throw new RuntimeException("response contains an incomplete results array");
+        return results;
+    }
+
+    private static long retryDelayMillis(HttpResponse<String> response, int attempt) {
+        return response.headers().firstValue("Retry-After")
+                .map(value -> {
+                    try {
+                        return Math.max(0, Math.min(90, Long.parseLong(value))) * 1_000L;
+                    } catch (NumberFormatException ignored) {
+                        return attempt * 20_000L;
+                    }
+                })
+                .orElse(attempt * 20_000L);
+    }
+
+    private static String responseSummary(String body) {
+        String summary = body.replaceAll("\\s+", " ").trim();
+        return summary.length() <= 300 ? summary : summary.substring(0, 300) + "…";
     }
 }

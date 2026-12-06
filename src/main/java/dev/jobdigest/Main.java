@@ -49,7 +49,8 @@ public class Main {
             try {
                 results = ai.scoreBatch(cv, chunk);
             } catch (Exception e) {
-                System.err.println("batch failed: " + e.getMessage());
+                List<Long> ids = chunk.stream().map(row -> row.path("id").asLong()).toList();
+                System.err.println("batch " + ids + " failed: " + e.getMessage());
                 continue;
             }
             for (JsonNode row : chunk) {
