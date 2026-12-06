@@ -1,0 +1,13 @@
+{
+  "include": ["java", "spring", "kotlin"],
+  "excludeInTitle": ["intern", "trainee", "junior", "php", ".net", "wordpress", "sales"],
+  "rss": [
+    { "name": "dou-java", "url": "https://jobs.dou.ua/vacancies/feeds/?category=Java" },
+    { "name": "wwr-backend", "url": "https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss" }
+  ],
+  "greenhouse": ["gitlab"],
+  "lever": ["spotify"],
+  "remoteok": true,
+  "minScore": 70,
+  "maxScoredPerRun": 20
+}

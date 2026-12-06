@@ -1,0 +1,37 @@
+name: digest
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours (UTC), off the :00 mark to avoid peak delays
+  workflow_dispatch: {}        # manual "Run workflow" button
+
+concurrency:
+  group: digest
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Write CV from secret
+        env:
+          CV_TEXT: ${{ secrets.CV_TEXT }}
+        run: printf '%s' "$CV_TEXT" > cv.md
+      - name: Run digest
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: mvn -q -B compile exec:java
