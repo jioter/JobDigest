@@ -37,17 +37,6 @@ jobs:
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: |
             ${{ runner.os }}-maven-
-      - name: Pre-fetch Maven dependencies
-        run: mvn -B dependency:go-offline
-        timeout-minutes: 5
-        continue-on-error: true
-      - name: Save Maven dependencies
-        if: always()
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
       - name: Check secrets and files
         run: |
           fail=0
@@ -60,3 +49,10 @@ jobs:
         run: printf '%s' "$CV_TEXT" > cv.md
       - name: Run digest
         run: mvn -B compile exec:java
+      - name: Save Maven dependencies
+        if: always()
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
