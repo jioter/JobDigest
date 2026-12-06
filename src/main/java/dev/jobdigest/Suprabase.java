@@ -1,4 +1,4 @@
-package jobdigest;
+package dev.jobdigest;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
