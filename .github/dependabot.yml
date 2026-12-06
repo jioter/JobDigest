@@ -1,0 +1,7 @@
+version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/" # Location of your pom.xml
+    schedule:
+      interval: "weekly" # Options: "daily", "weekly", or "monthly"
+    open-pull-requests-limit: 10
