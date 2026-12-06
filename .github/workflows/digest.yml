@@ -30,7 +30,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
+      - name: Restore Maven dependencies
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
       - name: Check secrets and files
         run: |
           fail=0
@@ -43,3 +49,9 @@ jobs:
         run: printf '%s' "$CV_TEXT" > cv.md
       - name: Run digest
         run: mvn -B compile exec:java
+      - name: Save Maven dependencies
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
