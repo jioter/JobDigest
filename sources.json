@@ -3,6 +3,7 @@
   "excludeInTitle": ["intern", "trainee", "junior", "php", ".net", "wordpress", "sales"],
   "sources": [
     { "type": "rss", "name": "dou-java", "url": "https://jobs.dou.ua/vacancies/feeds/?category=Java" },
+    { "type": "rss", "name": "djinni-java", "url": "https://djinni.co/jobs/rss/?primary_keyword=Java" },
     { "type": "rss", "name": "wwr-backend", "url": "https://weworkremotely.com/categories/remote-back-end-programming-jobs.rss" },
     { "type": "greenhouse", "name": "gitlab" },
     { "type": "lever", "name": "spotify" },
