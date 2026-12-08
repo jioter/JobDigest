@@ -45,7 +45,7 @@ public final class JobSourceRegistry {
                 LOGGER.warn("Source {} was interrupted", sourceName(definition));
                 break;
             } catch (Exception exception) {
-                LOGGER.warn("Source {} failed: {}", sourceName(definition), exception.getMessage());
+                LOGGER.warn("Source {} failed ({})", sourceName(definition), exception.getClass().getSimpleName());
             }
         }
         return jobs;

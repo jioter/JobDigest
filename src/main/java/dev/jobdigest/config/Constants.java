@@ -32,12 +32,12 @@ public final class Constants {
     public static final int GEMINI_MAX_ATTEMPTS = 2;
     public static final int GEMINI_MAX_RETRY_DELAY_SECONDS = 60;
     public static final int GEMINI_DESCRIPTION_LIMIT = 1000;
-    public static final int GEMINI_ERROR_SUMMARY_LIMIT = 700;
     public static final int JOB_DESCRIPTION_LIMIT = 4000;
     public static final int JOBS_PER_DATABASE_BATCH = 50;
     public static final int TELEGRAM_MESSAGE_LIMIT = 4000;
     public static final int DEFAULT_MIN_SCORE = 70;
     public static final int DEFAULT_MAX_SCORED_PER_RUN = 15;
+    public static final int DEFAULT_MAX_GEMINI_PER_RUN = 5;
 
     private Constants() {}
 }

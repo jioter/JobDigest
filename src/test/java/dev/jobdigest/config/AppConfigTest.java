@@ -7,6 +7,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AppConfigTest {
     @Test
@@ -20,15 +21,11 @@ class AppConfigTest {
                     {"type":"remoteok", "enabled":false}
                   ],
                   "minScore": 75,
-                  "maxScoredPerRun": 10
+                  "maxScoredPerRun": 10,
+                  "maxGeminiPerRun": 3
                 }
                 """);
-        Map<String, String> environment = Map.of(
-                Constants.SUPABASE_URL, "https://db.example.test/",
-                Constants.SUPABASE_SERVICE_KEY, "database-key",
-                Constants.GEMINI_API_KEY, "gemini-key",
-                Constants.TELEGRAM_BOT_TOKEN, "telegram-token",
-                Constants.TELEGRAM_CHAT_ID, "chat-id");
+        Map<String, String> environment = environment();
 
         AppConfig config = AppConfig.from(sourceConfig, environment, "candidate CV");
 
@@ -38,5 +35,34 @@ class AppConfigTest {
         assertEquals("https://db.example.test", config.supabaseUrl());
         assertEquals("candidate CV", config.candidateCv());
         assertEquals(75, config.minScore());
+        assertEquals(3, config.maxGeminiPerRun());
+    }
+
+    @Test
+    void defaultsGeminiLimitWhenItIsNotConfigured() throws Exception {
+        var sourceConfig = Json.MAPPER.readTree("{\"sources\":[]}");
+
+        AppConfig config = AppConfig.from(sourceConfig, environment(), "candidate CV");
+
+        assertEquals(Constants.DEFAULT_MAX_GEMINI_PER_RUN, config.maxGeminiPerRun());
+    }
+
+    @Test
+    void rejectsNegativeGeminiLimit() throws Exception {
+        var sourceConfig = Json.MAPPER.readTree("""
+                {"sources":[],"maxGeminiPerRun":-1}
+                """);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> AppConfig.from(sourceConfig, Map.of(), "candidate CV"));
+    }
+
+    private static Map<String, String> environment() {
+        return Map.of(
+                Constants.SUPABASE_URL, "https://db.example.test/",
+                Constants.SUPABASE_SERVICE_KEY, "database-key",
+                Constants.GEMINI_API_KEY, "gemini-key",
+                Constants.TELEGRAM_BOT_TOKEN, "telegram-token",
+                Constants.TELEGRAM_CHAT_ID, "chat-id");
     }
 }

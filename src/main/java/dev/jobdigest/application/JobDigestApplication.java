@@ -5,12 +5,13 @@ import dev.jobdigest.client.ApiClient;
 import dev.jobdigest.config.AppConfig;
 import dev.jobdigest.domain.Job;
 import dev.jobdigest.domain.JobScore;
-import dev.jobdigest.integration.GeminiQuotaExceededException;
-import dev.jobdigest.integration.GeminiScorer;
-import dev.jobdigest.integration.JobRepository;
+import dev.jobdigest.integration.HybridJobScorer;
 import dev.jobdigest.integration.JobScorer;
-import dev.jobdigest.integration.SupabaseJobRepository;
-import dev.jobdigest.integration.TelegramNotifier;
+import dev.jobdigest.integration.LocalJobScorer;
+import dev.jobdigest.integration.gemini.GeminiScorer;
+import dev.jobdigest.integration.supabase.JobRepository;
+import dev.jobdigest.integration.supabase.SupabaseJobRepository;
+import dev.jobdigest.integration.telegram.TelegramNotifier;
 import dev.jobdigest.source.JobFilters;
 import dev.jobdigest.source.JobSourceRegistry;
 import org.slf4j.Logger;
@@ -25,8 +26,11 @@ public final class JobDigestApplication {
     public void run() throws Exception {
         AppConfig config = AppConfig.load();
         ApiClient apiClient = new ApiClient();
+
         JobSourceRegistry sourceRegistry = new JobSourceRegistry(apiClient);
+
         List<Job> fetchedJobs = sourceRegistry.fetchAll(config.sources());
+
         List<Job> relevantJobs = fetchedJobs.stream()
                 .filter(job -> JobFilters.matches(config.includedTerms(), config.excludedTitleTerms(), job))
                 .toList();
@@ -41,17 +45,13 @@ public final class JobDigestApplication {
             return;
         }
 
-        JobScorer scorer = new GeminiScorer(apiClient, config);
+        JobScorer scorer = createScorer(apiClient, config);
         Map<Long, JobScore> scores;
         try {
             scores = scorer.scoreBatch(config.candidateCv(), unscoredJobs);
-        } catch (GeminiQuotaExceededException exception) {
-            LOGGER.warn("Gemini quota reached: {}; {} vacancies remain unscored", exception.getMessage(),
-                    unscoredJobs.size());
-            return;
         } catch (Exception exception) {
             restoreInterruptIfNeeded(exception);
-            LOGGER.warn("Gemini scoring batch failed: {}", exception.getMessage());
+            LOGGER.warn("Vacancy scoring failed ({})", exception.getClass().getSimpleName());
             return;
         }
 
@@ -73,7 +73,7 @@ public final class JobDigestApplication {
                 scoredCount++;
             } catch (Exception exception) {
                 restoreInterruptIfNeeded(exception);
-                LOGGER.warn("Processing vacancy {} failed: {}", id, exception.getMessage());
+                LOGGER.warn("Processing vacancy {} failed ({})", id, exception.getClass().getSimpleName());
             }
         }
         LOGGER.info("Scored {} vacancies; sent {} notifications", scoredCount, sentCount);
@@ -81,5 +81,11 @@ public final class JobDigestApplication {
 
     private static void restoreInterruptIfNeeded(Exception exception) {
         if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
+    }
+
+    private static JobScorer createScorer(ApiClient apiClient, AppConfig config) {
+        JobScorer localScorer = new LocalJobScorer();
+        JobScorer geminiScorer = new GeminiScorer(apiClient, config);
+        return new HybridJobScorer(localScorer, geminiScorer, config.maxGeminiPerRun());
     }
 }

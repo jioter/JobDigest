@@ -1,4 +1,4 @@
-package dev.jobdigest.integration;
+package dev.jobdigest.integration.supabase;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;

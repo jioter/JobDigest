@@ -11,7 +11,7 @@ public class Main {
         try {
             new JobDigestApplication().run();
         } catch (Exception exception) {
-            LOGGER.error("Job digest failed: {}", exception.getMessage());
+            LOGGER.error("Job digest failed ({})", exception.getClass().getSimpleName());
             System.exit(1);
         }
     }

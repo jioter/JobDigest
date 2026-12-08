@@ -1,6 +1,6 @@
 # JobDigest
 
-JobDigest collects vacancies from configured job boards and RSS feeds, filters them by keywords, scores relevant jobs against a candidate CV with Gemini, stores results in Supabase, and sends qualifying jobs to Telegram.
+JobDigest collects vacancies from configured job boards and RSS feeds, filters them by keywords, scores all relevant jobs locally against a candidate CV, uses Gemini to refine the strongest matches, stores results in Supabase, and sends qualifying jobs to Telegram.
 
 ## Requirements
 
@@ -11,7 +11,7 @@ JobDigest collects vacancies from configured job boards and RSS feeds, filters t
 
 ## Configuration
 
-Configure the vacancy sources and scoring limits in `sources.json`. Every provider entry belongs to the `sources` list; supported `type` values are `rss`, `greenhouse`, `lever`, and `remoteok`. Set `enabled` to `false` to pause an entry without removing it.
+Configure the vacancy sources and scoring limits in `sources.json`. `maxScoredPerRun` limits the number of unscored vacancies processed per run, while `maxGeminiPerRun` limits how many locally ranked vacancies Gemini refines (default: 5; set to 0 to disable Gemini scoring). Every provider entry belongs to the `sources` list; supported `type` values are `rss`, `greenhouse`, `lever`, and `remoteok`. Set `enabled` to `false` to pause an entry without removing it.
 
 Provide secrets and runtime overrides through environment variables:
 
@@ -34,8 +34,8 @@ For local execution, export the variables in your shell and run:
 mvn test exec:java
 ```
 
-The scheduled GitHub Actions workflow uses repository/environment secrets and runs unit tests before starting the digest.
+The scheduled GitHub Actions workflow uses repository/environment secrets and runs unit tests before starting the digest. Making the repository public does not publish the stored secret values, but workflow logs are public and workflow code with access to secrets could expose them. Keep secrets in GitHub Actions secrets, never print them, and review workflow changes carefully.
 
 ## Project map
 
-See [`FEATURE_MAP.md`](FEATURE_MAP.md) for the application flow and package responsibilities. Coding and refactoring conventions are in [`AGENTS.md`](AGENTS.md).
+See [`FEATURE_MAP.md`](FEATURE_MAP.md) for the application flow and package responsibilities, [`BACKLOG.md`](BACKLOG.md) for planned improvements, and [`AGENTS.md`](AGENTS.md) for coding and refactoring conventions.

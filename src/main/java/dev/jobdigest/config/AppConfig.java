@@ -18,6 +18,7 @@ public record AppConfig(
         List<SourceDefinition> sources,
         int minScore,
         int maxScoredPerRun,
+        int maxGeminiPerRun,
         String geminiApiKey,
         String geminiModel,
         String geminiThinking,
@@ -57,16 +58,22 @@ public record AppConfig(
         int minScore = sourceConfig.path("minScore").asInt(Constants.DEFAULT_MIN_SCORE);
         int maxScoredPerRun = sourceConfig.path("maxScoredPerRun")
                 .asInt(Constants.DEFAULT_MAX_SCORED_PER_RUN);
+        int maxGeminiPerRun = sourceConfig.path("maxGeminiPerRun")
+                .asInt(Constants.DEFAULT_MAX_GEMINI_PER_RUN);
+
         if (minScore < 0 || minScore > 100) {
             throw new IllegalArgumentException("minScore must be between 0 and 100");
         }
         if (maxScoredPerRun < 1) {
             throw new IllegalArgumentException("maxScoredPerRun must be greater than zero");
         }
+        if (maxGeminiPerRun < 0) {
+            throw new IllegalArgumentException("maxGeminiPerRun must not be negative");
+        }
 
         String supabaseUrl = required(environment, Constants.SUPABASE_URL).replaceAll("/+$", "");
         return new AppConfig(candidateCv, strings(sourceConfig.path("include")),
-                strings(sourceConfig.path("excludeInTitle")), sources, minScore, maxScoredPerRun,
+                strings(sourceConfig.path("excludeInTitle")), sources, minScore, maxScoredPerRun, maxGeminiPerRun,
                 required(environment, Constants.GEMINI_API_KEY),
                 valueOrDefault(environment, Constants.GEMINI_MODEL, Constants.DEFAULT_GEMINI_MODEL),
                 valueOrDefault(environment, Constants.GEMINI_THINKING, Constants.DEFAULT_GEMINI_THINKING),

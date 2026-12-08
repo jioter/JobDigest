@@ -2,6 +2,7 @@ package dev.jobdigest.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import dev.jobdigest.domain.JobScore;
+import dev.jobdigest.integration.telegram.TelegramNotifier;
 import dev.jobdigest.util.Json;
 import org.junit.jupiter.api.Test;
 

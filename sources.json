@@ -9,5 +9,6 @@
     { "type": "remoteok", "enabled": true }
   ],
   "minScore": 70,
-  "maxScoredPerRun": 15
+  "maxScoredPerRun": 15,
+  "maxGeminiPerRun": 5
 }

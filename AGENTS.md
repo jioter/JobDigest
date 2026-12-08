@@ -14,12 +14,16 @@
 
 ## Refactoring and code conventions
 
-- Prefer clear names and small single-purpose classes; keep provider-specific parsing out of the application flow.
+- Keep `Main` as a thin process entry point and `application` as the workflow coordinator; keep `domain` independent of I/O and external-system details inside `source`/`integration` adapters.
+- Keep provider, database, HTTP, and model-specific representations inside their adapters; map them to domain or application data at the boundary when doing so simplifies callers.
+- Prefer constructor injection and existing service interfaces where they make orchestration easier to test or implementations replaceable; avoid introducing a DI framework for this small application.
+- Use design patterns to solve observed variation: `JobSource` plus `JobSourceRegistry` already supports interchangeable providers. Add a factory, strategy, decorator, or extra interface only when it removes real branching/coupling or supports a real second implementation.
+- Prefer clear names and cohesive, single-purpose classes/methods; keep provider-specific parsing out of the application flow, and avoid one-use types or helpers without a clear responsibility or testing benefit.
 - Add a new vacancy source by implementing `JobSource`, registering it in `JobSourceRegistry`, and adding its configuration entry to the single `sources` array in `sources.json`.
 - Keep secrets and deployment-specific values in environment variables. Put non-secret shared defaults and API endpoints in `config.Constants`.
 - Reuse `ApiClient` for HTTP and JSON operations; do not create a second general-purpose HTTP stack.
 - Use SLF4J parameterized logging. Do not write directly to stdout/stderr, log exception stack traces for routine failures, or include credentials in logs.
-- Keep methods and abstractions as small as needed; avoid speculative frameworks and duplicate helpers.
+- Keep abstractions as small as needed; avoid speculative frameworks and duplicate helpers.
 - Preserve existing behavior unless a change is part of the task, and cover meaningful logic changes with JUnit tests.
 - Run `mvn test` before submitting application changes. Do not weaken or remove tests to make a build pass.
 

@@ -17,13 +17,6 @@ jobs:
     environment: prod
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      CV_TEXT: ${{ secrets.CV_TEXT }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -38,6 +31,13 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-maven-
       - name: Check secrets and files
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CV_TEXT: ${{ secrets.CV_TEXT }}
         run: |
           fail=0
           for v in SUPABASE_URL SUPABASE_SERVICE_KEY GEMINI_API_KEY TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID CV_TEXT; do
@@ -45,8 +45,17 @@ jobs:
           done
           [ -f sources.json ] || { echo "MISSING FILE: sources.json"; fail=1; }
           exit $fail
+      - name: Run tests
+        run: mvn -B test
       - name: Run digest
-        run: mvn -B test exec:java
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CV_TEXT: ${{ secrets.CV_TEXT }}
+        run: mvn -B exec:java
       - name: Save Maven dependencies
         if: always()
         uses: actions/cache/save@v4
