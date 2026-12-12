@@ -2,7 +2,7 @@
 
 ## Vacancy digest flow
 
-1. `config.AppConfig` loads `sources.json`, scoring settings, candidate CV text, credentials, and optional runtime overrides.
+1. `config.AppConfig` loads provider/scoring settings from `sources.json`, keyword filters from `filters.properties`, candidate CV text, credentials, and optional runtime overrides.
 2. `source.JobSourceRegistry` dispatches each enabled source entry to its provider adapter (`RssJobSource`, `GreenhouseJobSource`, `LeverJobSource`, or `RemoteOkJobSource`).
 3. `source.JobFilters` applies configured include terms and title exclusions.
 4. `integration.supabase.SupabaseJobRepository` inserts new vacancies and retrieves unscored rows.
@@ -21,7 +21,8 @@
 | `source` | Provider-specific vacancy fetching, registry, and keyword filtering. |
 | `integration` | Local/Gemini scoring, Supabase persistence, and Telegram messages. |
 | `util` | Shared JSON and HTML-to-text helpers. |
-| `sources.json` | Single list of enabled/disabled vacancy providers plus filtering/scoring settings. |
+| `sources.json` | Single list of categorized, enabled/disabled vacancy providers plus scoring settings. Categories are descriptive metadata. |
+| `filters.properties` | Comma-separated include, title-exclusion, and local-scoring preferred terms. |
 
 ## Scoring components
 

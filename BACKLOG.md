@@ -2,19 +2,11 @@
 
 This document records planned improvements to make JobDigest easier to tailor and use. These are future work; the current behavior is described below so the plan does not imply that these capabilities already exist.
 
-## 1. Make vacancy filters easier to customize
+## Completed
 
-**Current behavior:** `sources.json` already supports `include` and `excludeInTitle` arrays, and users can change them by editing that file. The committed defaults (`java`, `spring`, and `kotlin`, plus title exclusions) are oriented toward backend roles. `JobFilters` uses these terms before scoring.
+Vacancy filters are configurable in `filters.properties`; `FILTERS_CONFIG_PATH` can point to an environment-specific file. The file supports comma-separated `include`, `excludeInTitle`, and `preferredTerms` values.
 
-**Goal:** Let users tailor included and excluded terms to their target roles, such as design, without changing application code or accidentally filtering out every vacancy.
-
-**Acceptance outcomes:**
-- Users can edit filter terms through a documented, user-friendly configuration path.
-- Empty or omitted include/exclude lists have explicit, tested behavior.
-- Invalid filter configuration is reported clearly, and matching remains case-insensitive and consistent with the documented rules.
-- The existing `sources.json` workflow remains supported unless a replacement is deliberately designed.
-
-## 2. Provide a user-facing way to supply a CV
+## 1. Provide a user-facing way to supply a CV
 
 **Current behavior:** The application requires `CV_TEXT` as an environment variable. CV content is private candidate data and must not be committed to the repository or treated as an application credential.
 
@@ -32,9 +24,9 @@ This document records planned improvements to make JobDigest easier to tailor an
 - Scoring uses the user's current CV, and extraction or validation errors are reported without exposing the content.
 - `CV_TEXT` remains a supported option or a migration path is documented.
 
-## 3. Make vacancy source and company selection intentional
+## 2. Make vacancy source and company selection intentional
 
-**Current behavior:** All provider entries are configured together in the `sources` array in `sources.json`. Entries can be paused with `enabled: false`; the current examples select DOU, We Work Remotely, GitLab's Greenhouse board, Spotify's Lever board, and Remote OK. GitLab and Spotify are current configuration choices, not fixed company limitations in the provider adapters.
+**Current behavior:** All provider entries are configured together in the `sources` array in `sources.json` and may have descriptive category tags such as Ukraine, freelance, global remote, or company career pages. Entries can be paused with `enabled: false`; the current examples select DOU, We Work Remotely, GitLab's Greenhouse board, Spotify's Lever board, and Remote OK. GitLab and Spotify are current configuration choices, not fixed company limitations in the provider adapters. Categories are organizational metadata and do not change fetching behavior.
 
 **Goal:** Make it straightforward for users to select the vacancy sources and supported company boards they want, without editing application code for already-supported providers.
 
@@ -44,8 +36,25 @@ This document records planned improvements to make JobDigest easier to tailor an
 - The single `sources` array remains the source of truth; provider-specific top-level lists are not introduced.
 - Default company/source choices are documented and can be changed without modifying Java code.
 
+## 3. Support additional notification channels
+
+**Current behavior:** Job notifications are delivered through Telegram.
+
+**Goal:** Allow users to receive job notifications through Slack, Viber, or Discord as alternatives to Telegram.
+
+**Design decisions to settle:**
+- How users select and configure one or more notification channels.
+- Which channel-specific credentials, destinations, and message-format limitations need configuration.
+- Whether delivery failures in one channel should affect delivery through other configured channels.
+
+**Acceptance outcomes:**
+- Slack, Viber, and Discord can each be configured as notification destinations without requiring changes to the digest workflow.
+- Credentials and deployment-specific destination values are supplied securely through environment variables and are never logged.
+- Notifications communicate the same job information across supported channels, adapting formatting to each service as needed.
+- Existing Telegram notification behavior remains supported.
+
 ## Suggested order
 
-1. Improve filter configuration and its documentation; this is already represented in `sources.json` and has the smallest scope.
-2. Clarify and improve source/company selection through the existing `sources` array.
-3. Design CV submission only after privacy, storage, and access-control decisions are settled.
+1. Clarify and improve source/company selection through the existing `sources` array.
+2. Design CV submission only after privacy, storage, and access-control decisions are settled.
+3. Add Slack, Viber, and Discord as configurable notification channels.

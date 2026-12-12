@@ -4,12 +4,15 @@ import com.fasterxml.jackson.databind.JsonNode;
 import dev.jobdigest.util.Json;
 
 import java.io.IOException;
+import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
 
 public record AppConfig(
         String candidateCv,
@@ -38,12 +41,21 @@ public record AppConfig(
 
     public static AppConfig load() throws IOException {
         Map<String, String> environment = System.getenv();
-        Path configPath = Path.of(valueOrDefault(environment, Constants.SOURCES_CONFIG_PATH, Constants.DEFAULT_SOURCES_CONFIG_PATH));
-        JsonNode sourceConfig = Json.MAPPER.readTree(Files.readString(configPath));
-        return from(sourceConfig, environment, required(environment, Constants.CV_TEXT));
+        Path sourcesConfigPath = Path.of(valueOrDefault(environment, Constants.SOURCES_CONFIG_PATH, Constants.DEFAULT_SOURCES_CONFIG_PATH));
+
+        JsonNode sourceConfig = Json.MAPPER.readTree(Files.readString(sourcesConfigPath));
+
+        Path filtersConfigPath = Path.of(valueOrDefault(environment, Constants.FILTERS_CONFIG_PATH, Constants.DEFAULT_FILTERS_CONFIG_PATH));
+
+        Properties filtersConfig = new Properties();
+        try (Reader reader = Files.newBufferedReader(filtersConfigPath)) {
+            filtersConfig.load(reader);
+        }
+
+        return from(sourceConfig, filtersConfig, environment, required(environment, Constants.CV_TEXT));
     }
 
-    static AppConfig from(JsonNode sourceConfig, Map<String, String> environment, String candidateCv) {
+    static AppConfig from(JsonNode sourceConfig, Properties filtersConfig, Map<String, String> environment, String candidateCv) {
         JsonNode sourcesNode = sourceConfig.path("sources");
         if (!sourcesNode.isArray()) {
             throw new IllegalArgumentException("Configuration must contain a sources array");
@@ -54,7 +66,8 @@ public record AppConfig(
             String type = node.path("type").asText("").trim().toLowerCase(Locale.ROOT);
             if (type.isEmpty()) throw new IllegalArgumentException("Each source must define a type");
             sources.add(new SourceDefinition(type, node.path("name").asText(""),
-                    node.path("url").asText(""), node.path("enabled").asBoolean(true)));
+                    node.path("url").asText(""), node.path("enabled").asBoolean(true),
+                    strings(node.path("categories"))));
         }
 
         int minScore = sourceConfig.path("minScore").asInt(Constants.DEFAULT_MIN_SCORE);
@@ -74,9 +87,10 @@ public record AppConfig(
         }
 
         String supabaseUrl = required(environment, Constants.SUPABASE_URL).replaceAll("/+$", "");
-        return new AppConfig(candidateCv, strings(sourceConfig.path("include")),
-                strings(sourceConfig.path("excludeInTitle")),
-                strings(sourceConfig.path("preferredTerms")),
+        return new AppConfig(candidateCv,
+                strings(filtersConfig, "include"),
+                strings(filtersConfig, "excludeInTitle"),
+                strings(filtersConfig, "preferredTerms"),
                 sources, minScore, maxScoredPerRun, maxGeminiPerRun,
                 required(environment, Constants.GEMINI_API_KEY),
                 valueOrDefault(environment, Constants.GEMINI_MODEL, Constants.DEFAULT_GEMINI_MODEL),
@@ -87,9 +101,21 @@ public record AppConfig(
                 required(environment, Constants.TELEGRAM_CHAT_ID));
     }
 
+    private static List<String> strings(Properties properties, String name) {
+        String value = properties.getProperty(name, "");
+        return Arrays.stream(value.split(","))
+                .map(String::trim)
+                .filter(term -> !term.isEmpty())
+                .toList();
+    }
+
     private static List<String> strings(JsonNode node) {
+        if (!node.isArray()) return List.of();
         List<String> values = new ArrayList<>();
-        if (node.isArray()) node.forEach(value -> values.add(value.asText()));
+        node.forEach(value -> {
+            String category = value.asText().trim();
+            if (!category.isEmpty()) values.add(category);
+        });
         return values;
     }
 

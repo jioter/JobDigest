@@ -4,6 +4,7 @@ import java.time.Duration;
 
 public final class Constants {
     public static final String SOURCES_CONFIG_PATH = "SOURCES_CONFIG_PATH";
+    public static final String FILTERS_CONFIG_PATH = "FILTERS_CONFIG_PATH";
     public static final String CV_TEXT = "CV_TEXT";
     public static final String SUPABASE_URL = "SUPABASE_URL";
     public static final String SUPABASE_SERVICE_KEY = "SUPABASE_SERVICE_KEY";
@@ -15,6 +16,7 @@ public final class Constants {
     public static final String TELEGRAM_CHAT_ID = "TELEGRAM_CHAT_ID";
 
     public static final String DEFAULT_SOURCES_CONFIG_PATH = "sources.json";
+    public static final String DEFAULT_FILTERS_CONFIG_PATH = "filters.properties";
     public static final String DEFAULT_GEMINI_MODEL = "gemini-3.5-flash";
     public static final String DEFAULT_GEMINI_THINKING = "LOW";
     public static final String DEFAULT_GEMINI_API_BASE_URL =
