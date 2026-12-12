@@ -51,6 +51,34 @@ class LocalJobScorerTest {
     }
 
     @Test
+    void genericKeywordOverlapDoesNotQualifyAsASoftwareEngineeringMatch() throws Exception {
+        var job = Json.MAPPER.readTree("""
+                {"id":5,"title":"Sr. UX Engineer","description":"Technical data AI-assisted build code practices with other teams; design systems, prototypes, accessibility, research, user testing, and collaboration"}
+                """);
+
+        var scores = scorer.scoreBatch(
+                "technical data AI assisted build code practices other design systems prototypes accessibility research user testing collaboration",
+                List.of(job));
+
+        assertTrue(scores.get(5L).score() < 40);
+    }
+
+    @Test
+    void configuredPreferredTermsCanMakeDesignRolesStrongMatches() throws Exception {
+        var job = Json.MAPPER.readTree("""
+                {"id":6,"title":"Senior UX Designer","description":"Figma design systems prototyping accessibility user research"}
+                """);
+        LocalJobScorer designScorer = new LocalJobScorer(
+                List.of("Figma", "design systems", "prototyping", "accessibility", "user research"));
+
+        var scores = designScorer.scoreBatch(
+                "Figma design systems prototyping accessibility user research", List.of(job));
+
+        assertEquals(70, scores.get(6L).score());
+        assertEquals("apply", scores.get(6L).verdict());
+    }
+
+    @Test
     void scoresLargeBatchOfRepetitiveDescriptionsWithinReasonableTime() {
         String repeatedSkills = String.join(" ", Collections.nCopies(100,
                 "Java Spring Kotlin PostgreSQL AWS"));

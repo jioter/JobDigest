@@ -84,7 +84,7 @@ public final class JobDigestApplication {
     }
 
     private static JobScorer createScorer(ApiClient apiClient, AppConfig config) {
-        JobScorer localScorer = new LocalJobScorer();
+        JobScorer localScorer = new LocalJobScorer(config.preferredTerms());
         JobScorer geminiScorer = new GeminiScorer(apiClient, config);
         return new HybridJobScorer(localScorer, geminiScorer, config.maxGeminiPerRun());
     }

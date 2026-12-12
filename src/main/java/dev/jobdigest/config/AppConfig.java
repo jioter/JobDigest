@@ -15,6 +15,7 @@ public record AppConfig(
         String candidateCv,
         List<String> includedTerms,
         List<String> excludedTitleTerms,
+        List<String> preferredTerms,
         List<SourceDefinition> sources,
         int minScore,
         int maxScoredPerRun,
@@ -31,6 +32,7 @@ public record AppConfig(
     public AppConfig {
         includedTerms = List.copyOf(includedTerms);
         excludedTitleTerms = List.copyOf(excludedTitleTerms);
+        preferredTerms = List.copyOf(preferredTerms);
         sources = List.copyOf(sources);
     }
 
@@ -73,7 +75,9 @@ public record AppConfig(
 
         String supabaseUrl = required(environment, Constants.SUPABASE_URL).replaceAll("/+$", "");
         return new AppConfig(candidateCv, strings(sourceConfig.path("include")),
-                strings(sourceConfig.path("excludeInTitle")), sources, minScore, maxScoredPerRun, maxGeminiPerRun,
+                strings(sourceConfig.path("excludeInTitle")),
+                strings(sourceConfig.path("preferredTerms")),
+                sources, minScore, maxScoredPerRun, maxGeminiPerRun,
                 required(environment, Constants.GEMINI_API_KEY),
                 valueOrDefault(environment, Constants.GEMINI_MODEL, Constants.DEFAULT_GEMINI_MODEL),
                 valueOrDefault(environment, Constants.GEMINI_THINKING, Constants.DEFAULT_GEMINI_THINKING),

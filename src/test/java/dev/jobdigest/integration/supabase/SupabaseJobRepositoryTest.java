@@ -65,7 +65,7 @@ class SupabaseJobRepositoryTest {
     }
 
     private static AppConfig config(String supabaseUrl) {
-        return new AppConfig("candidate CV", List.of(), List.of(), List.of(), 70, 5, 0,
+        return new AppConfig("candidate CV", List.of(), List.of(), List.of(), List.of(), 70, 5, 0,
                 "gemini-key", "gemini-model", "LOW", "https://gemini.example.test/models",
                 supabaseUrl, "service-key", "telegram-token", "chat-id");
     }

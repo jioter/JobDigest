@@ -1,6 +1,7 @@
 {
   "include": ["java", "spring", "kotlin"],
   "excludeInTitle": ["intern", "trainee", "junior", "php", ".net", "wordpress", "sales"],
+  "preferredTerms": [],
   "sources": [
     { "type": "rss", "name": "dou-java", "url": "https://jobs.dou.ua/vacancies/feeds/?category=Java" },
     { "type": "rss", "name": "djinni-java", "url": "https://djinni.co/jobs/rss/?primary_keyword=Java" },

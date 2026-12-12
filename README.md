@@ -11,7 +11,7 @@ JobDigest collects vacancies from configured job boards and RSS feeds, filters t
 
 ## Configuration
 
-Configure the vacancy sources and scoring limits in `sources.json`. `maxScoredPerRun` limits the number of unscored vacancies processed per run, while `maxGeminiPerRun` limits how many locally ranked vacancies Gemini refines (default: 5; set to 0 to disable Gemini scoring). Every provider entry belongs to the `sources` list; supported `type` values are `rss`, `greenhouse`, `lever`, and `remoteok`. Set `enabled` to `false` to pause an entry without removing it.
+Configure the vacancy sources and scoring limits in `sources.json`. `maxScoredPerRun` limits the number of unscored vacancies processed per run, while `maxGeminiPerRun` limits how many locally ranked vacancies Gemini refines (default: 5; set to 0 to disable Gemini scoring). Local scoring emphasizes named technologies by default. To adapt it to another candidate profile, add role-specific terms to the top-level `preferredTerms` array; matching terms receive the same strong weighting as technologies (for example, designers might add `Figma`, `prototyping`, `accessibility`, and `design systems`). Also adjust `include` and `excludeInTitle`: they filter vacancies before scoring, so include terms relevant to the desired roles or those jobs will never reach the scorer. Gemini evaluates vacancies against the actual CV and does not assume a software-engineering target role. Every provider entry belongs to the `sources` list; supported `type` values are `rss`, `greenhouse`, `lever`, and `remoteok`. Set `enabled` to `false` to pause an entry without removing it.
 
 Provide secrets and runtime overrides through environment variables:
 

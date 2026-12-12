@@ -3,6 +3,7 @@ package dev.jobdigest.config;
 import dev.jobdigest.util.Json;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,6 +17,7 @@ class AppConfigTest {
                 {
                   "include": ["java"],
                   "excludeInTitle": ["junior"],
+                  "preferredTerms": ["Figma", "design systems"],
                   "sources": [
                     {"type":"rss", "name":"feed", "url":"https://example.test/rss"},
                     {"type":"remoteok", "enabled":false}
@@ -34,6 +36,7 @@ class AppConfigTest {
         assertFalse(config.sources().getLast().enabled());
         assertEquals("https://db.example.test", config.supabaseUrl());
         assertEquals("candidate CV", config.candidateCv());
+        assertEquals(List.of("Figma", "design systems"), config.preferredTerms());
         assertEquals(75, config.minScore());
         assertEquals(3, config.maxGeminiPerRun());
     }
@@ -45,6 +48,7 @@ class AppConfigTest {
         AppConfig config = AppConfig.from(sourceConfig, environment(), "candidate CV");
 
         assertEquals(Constants.DEFAULT_MAX_GEMINI_PER_RUN, config.maxGeminiPerRun());
+        assertEquals(List.of(), config.preferredTerms());
     }
 
     @Test

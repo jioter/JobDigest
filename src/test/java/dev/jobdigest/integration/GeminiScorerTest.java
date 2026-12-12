@@ -12,10 +12,12 @@ import dev.jobdigest.util.Json;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -85,6 +87,33 @@ class GeminiScorerTest {
     }
 
     @Test
+    void promptsForCandidateFitAcrossJobTypesInsteadOfKeywordOverlap() throws Exception {
+        AtomicReference<String> requestBody = new AtomicReference<>();
+        try (MockHttpServer server = new MockHttpServer()) {
+            server.createContext("/", exchange -> {
+                requestBody.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                MockHttpServer.respond(exchange, 200, """
+                        {"candidates":[{"content":{"parts":[{"text":"{\\"results\\":[{\\"id\\":7,\\"score\\":65,\\"verdict\\":\\"maybe\\",\\"summary\\":\\"UX-focused role\\"}]}"}]}}]}
+                        """);
+            });
+            server.start();
+
+            AppConfig config = new AppConfig("private CV", List.of(), List.of(), List.of(), List.of(), 70, 1, 1,
+                    "api-key", "gemini-test", "LOW", server.url("/models"),
+                    "https://supabase.example", "service-key", "bot-token", "chat-id");
+            new GeminiScorer(apiClient, config).scoreBatch("private CV",
+                    List.of(Json.MAPPER.readTree("{\"id\":7,\"title\":\"Sr. UX Engineer\"}")));
+
+            String systemPrompt = apiClient.readTree(requestBody.get())
+                    .at("/systemInstruction/parts/0/text").asText();
+            assertTrue(systemPrompt.contains("candidate's actual skills and experience"));
+            assertTrue(systemPrompt.contains("raw keyword overlap"));
+            assertTrue(systemPrompt.contains("design, UX, or other specialist role"));
+            assertFalse(systemPrompt.contains("prioritizes hands-on software-engineering roles"));
+        }
+    }
+
+    @Test
     void doesNotIncludeGeminiErrorBodiesInExceptions() throws Exception {
         String sensitiveResponse = "sensitive provider response";
         AtomicInteger requestCount = new AtomicInteger();
@@ -96,7 +125,7 @@ class GeminiScorerTest {
             });
             server.start();
 
-            AppConfig config = new AppConfig("private CV", List.of(), List.of(), List.of(), 70, 1, 1,
+            AppConfig config = new AppConfig("private CV", List.of(), List.of(), List.of(), List.of(), 70, 1, 1,
                     "api-key", "gemini-test", "LOW",
                     server.url("/models"),
                     "https://supabase.example", "service-key", "bot-token", "chat-id");
