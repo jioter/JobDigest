@@ -12,7 +12,9 @@ public record SourceDefinition(String type, String name, String url, boolean ena
     }
 
     public boolean matchesAnyLocation(List<String> selectedLocations) {
-        return locations.stream().anyMatch(location -> selectedLocations.stream()
-                .anyMatch(selectedLocation -> location.equalsIgnoreCase(selectedLocation)));
+        return locations.stream()
+                        .anyMatch(location -> selectedLocations
+                        .stream()
+                        .anyMatch(location::equalsIgnoreCase));
     }
 }
