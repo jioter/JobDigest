@@ -26,6 +26,15 @@ class JobFiltersTest {
     }
 
     @Test
+    void includeTermsTreatRegexCharactersLiterally() {
+        Job cppJob = new Job("rss-feed", "3", "C++ Engineer", "Company", "https://example.test", "Remote", "", "today");
+        Job cPlusJob = new Job("rss-feed", "4", "C+ Engineer", "Company", "https://example.test", "Remote", "", "today");
+
+        assertTrue(JobFilters.matches(List.of("C++"), List.of(), cppJob));
+        assertFalse(JobFilters.matches(List.of("C++"), List.of(), cPlusJob));
+    }
+
+    @Test
     void excludedTermsOnlyRejectMatchingTitles() {
         assertFalse(JobFilters.matches(List.of(), List.of("senior"), job));
         assertTrue(JobFilters.matches(List.of(), List.of("junior"), job));
