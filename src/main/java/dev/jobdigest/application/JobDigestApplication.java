@@ -29,7 +29,9 @@ public final class JobDigestApplication {
 
         JobSourceRegistry sourceRegistry = new JobSourceRegistry(apiClient);
 
-        List<Job> fetchedJobs = sourceRegistry.fetchAll(config.sources());
+        List<Job> fetchedJobs = sourceRegistry.fetchAll(config.sources().stream()
+                .filter(source -> source.matchesAnyLocation(config.selectedLocations()))
+                .toList());
 
         List<Job> relevantJobs = fetchedJobs.stream()
                 .filter(job -> JobFilters.matches(config.includedTerms(), config.excludedTitleTerms(), job))

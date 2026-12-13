@@ -98,7 +98,7 @@ class GeminiScorerTest {
             });
             server.start();
 
-            AppConfig config = new AppConfig("private CV", List.of(), List.of(), List.of(), List.of(), 70, 1, 1,
+            AppConfig config = new AppConfig("private CV", List.of(), List.of(), List.of(), List.of(), List.of(), 70, 1, 1,
                     "api-key", "gemini-test", "LOW", server.url("/models"),
                     "https://supabase.example", "service-key", "bot-token", "chat-id");
             new GeminiScorer(apiClient, config).scoreBatch("private CV",
@@ -125,7 +125,7 @@ class GeminiScorerTest {
             });
             server.start();
 
-            AppConfig config = new AppConfig("private CV", List.of(), List.of(), List.of(), List.of(), 70, 1, 1,
+            AppConfig config = new AppConfig("private CV", List.of(), List.of(), List.of(), List.of(), List.of(), 70, 1, 1,
                     "api-key", "gemini-test", "LOW",
                     server.url("/models"),
                     "https://supabase.example", "service-key", "bot-token", "chat-id");

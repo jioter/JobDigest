@@ -14,8 +14,8 @@ The digest only covers configured sources and runs when the application is sched
 
 ## How a digest run works
 
-1. `config.AppConfig` loads sources from `sources.json`, filters from `filters.properties`, the candidate CV, and runtime settings.
-2. `source.JobSourceRegistry` fetches vacancies from enabled RSS, Greenhouse, Lever, and Remote OK sources.
+1. `config.AppConfig` loads source definitions from `sources.json`, including declared locations, the selected locations and keyword filters from `filters.properties`, the candidate CV, and runtime settings.
+2. `application.JobDigestApplication` selects sources whose declared locations match the configured selection, then `source.JobSourceRegistry` fetches enabled sources; this is source-level selection, not a check of each vacancy's location.
 3. `source.JobFilters` applies include keywords and title exclusions before saving relevant vacancies.
 4. `integration.supabase.SupabaseJobRepository` stores new vacancies and retrieves unscored ones for processing; existing vacancy identities are not inserted again.
 5. `integration.LocalJobScorer` estimates CV/vacancy overlap. `integration.HybridJobScorer` may send the top positive local matches (up to `maxGeminiPerRun`) to Gemini for refinement; if Gemini refinement fails, local scores are retained.
@@ -26,6 +26,7 @@ The digest only covers configured sources and runs when the application is sched
 
 - Telegram is the only implemented notification channel.
 - The current workflow is single-user and configured through environment variables; Telegram self-registration, CV uploads, and per-user matches are planned, not implemented.
+- Source locations are currently selected globally in `filters.properties`; making location or job-category preferences user-selectable is a possible later enhancement if needed.
 - Coverage depends on the enabled sources, their availability, and how often the digest runs; it is not a real-time feed of every job on the market.
 - Scores are prioritization aids, not a guarantee of role fit or a substitute for reviewing the full vacancy.
 - Cover-letter preparation is a proposed backlog item, not a current feature.
@@ -45,8 +46,8 @@ The next product milestone is a private Telegram-first onboarding and personaliz
 | `source` | Provider-specific vacancy fetching, registry, and keyword filtering. |
 | `integration` | Local/Gemini scoring, Supabase persistence, and Telegram messages. |
 | `util` | Shared JSON and HTML-to-text helpers. |
-| `sources.json` | Single list of categorized, enabled/disabled vacancy providers plus scoring settings. Categories are descriptive metadata. |
-| `filters.properties` | Comma-separated include, title-exclusion, and local-scoring preferred terms. |
+| `sources.json` | Single list of vacancy providers, declared source locations, enabled/disabled state, and scoring settings. |
+| `filters.properties` | Selected source locations (set to `Ukraine` in the checked-in file), plus comma-separated include, title-exclusion, and local-scoring preferred terms. |
 
 ## Scoring components
 

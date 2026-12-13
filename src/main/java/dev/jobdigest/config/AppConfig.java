@@ -19,6 +19,7 @@ public record AppConfig(
         List<String> includedTerms,
         List<String> excludedTitleTerms,
         List<String> preferredTerms,
+        List<String> selectedLocations,
         List<SourceDefinition> sources,
         int minScore,
         int maxScoredPerRun,
@@ -36,6 +37,7 @@ public record AppConfig(
         includedTerms = List.copyOf(includedTerms);
         excludedTitleTerms = List.copyOf(excludedTitleTerms);
         preferredTerms = List.copyOf(preferredTerms);
+        selectedLocations = List.copyOf(selectedLocations);
         sources = List.copyOf(sources);
     }
 
@@ -67,8 +69,11 @@ public record AppConfig(
             if (type.isEmpty()) throw new IllegalArgumentException("Each source must define a type");
             sources.add(new SourceDefinition(type, node.path("name").asText(""),
                     node.path("url").asText(""), node.path("enabled").asBoolean(true),
-                    strings(node.path("categories"))));
+                    strings(node.path("locations"))));
         }
+
+        List<String> selectedLocations = strings(filtersConfig, "locations");
+        validateSelectedLocations(selectedLocations, sources);
 
         int minScore = sourceConfig.path("minScore").asInt(Constants.DEFAULT_MIN_SCORE);
         int maxScoredPerRun = sourceConfig.path("maxScoredPerRun")
@@ -91,6 +96,7 @@ public record AppConfig(
                 strings(filtersConfig, "include"),
                 strings(filtersConfig, "excludeInTitle"),
                 strings(filtersConfig, "preferredTerms"),
+                selectedLocations,
                 sources, minScore, maxScoredPerRun, maxGeminiPerRun,
                 required(environment, Constants.GEMINI_API_KEY),
                 valueOrDefault(environment, Constants.GEMINI_MODEL, Constants.DEFAULT_GEMINI_MODEL),
@@ -103,6 +109,27 @@ public record AppConfig(
 
     private static List<String> strings(Properties properties, String name) {
         String value = properties.getProperty(name, "");
+        return strings(value);
+    }
+
+    private static void validateSelectedLocations(List<String> selectedLocations, List<SourceDefinition> sources) {
+        List<String> availableLocations = sources.stream()
+                .flatMap(source -> source.locations().stream())
+                .distinct()
+                .toList();
+
+        List<String> unsupportedLocations = selectedLocations.stream()
+                .filter(selectedLocation -> availableLocations.stream()
+                        .noneMatch(availableLocation -> availableLocation.equalsIgnoreCase(selectedLocation)))
+                .toList();
+
+        if (!unsupportedLocations.isEmpty()) {
+            throw new IllegalArgumentException("Unknown location(s): " + String.join(", ", unsupportedLocations)
+                    + ". Supported locations: " + String.join(", ", availableLocations));
+        }
+    }
+
+    private static List<String> strings(String value) {
         return Arrays.stream(value.split(","))
                 .map(String::trim)
                 .filter(term -> !term.isEmpty())
@@ -113,8 +140,8 @@ public record AppConfig(
         if (!node.isArray()) return List.of();
         List<String> values = new ArrayList<>();
         node.forEach(value -> {
-            String category = value.asText().trim();
-            if (!category.isEmpty()) values.add(category);
+            String location = value.asText().trim();
+            if (!location.isEmpty()) values.add(location);
         });
         return values;
     }

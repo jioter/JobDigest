@@ -4,7 +4,7 @@ This document records planned improvements to make JobDigest easier to tailor an
 
 ## Completed
 
-Vacancy filters are configurable in `filters.properties`; `FILTERS_CONFIG_PATH` can point to an environment-specific file. The file supports comma-separated `include`, `excludeInTitle`, and `preferredTerms` values.
+Vacancy filters are configurable in `filters.properties`; `FILTERS_CONFIG_PATH` can point to an environment-specific file. The checked-in file selects source locations with `locations=Ukraine` and supports comma-separated `include`, `excludeInTitle`, and `preferredTerms` values.
 
 ## 1. Build a Telegram-first personalized digest
 
@@ -12,7 +12,7 @@ Vacancy filters are configurable in `filters.properties`; `FILTERS_CONFIG_PATH` 
 
 **User story:** As a job seeker, I want to start a private chat with the bot, provide my CV and preferences, and receive alerts for relevant new vacancies, so I can spend less time searching and focus on deciding where to apply.
 
-**Current behavior:** JobDigest is a scheduled, single-user workflow configured with `CV_TEXT` and one `TELEGRAM_CHAT_ID`. Vacancy records and their score/notification state are shared rather than associated with individual candidates. There is no bot registration or CV upload flow.
+**Current behavior:** JobDigest is a scheduled, single-user workflow configured with `CV_TEXT` and one `TELEGRAM_CHAT_ID`. The global `locations` setting in `filters.properties` is set to `Ukraine` and selects sources by their declared `locations` in `sources.json`; it does not classify individual vacancy locations or filter by job category. Vacancy records and their score/notification state are shared rather than associated with individual candidates. There is no bot registration or CV upload flow.
 
 **Goal:** Let a job seeker start a private conversation with the Telegram bot, provide a CV and basic job preferences, and receive personalized digests of new matching vacancies. Telegram is the first user-facing experience; a web UI is not required for this milestone. Keep the application workflows and data model independent of Telegram-specific update handling where practical, so a future UI can reuse them.
 
@@ -21,6 +21,7 @@ Vacancy filters are configurable in `filters.properties`; `FILTERS_CONFIG_PATH` 
 - Define private-chat onboarding, consent and data-use messaging, account stop/deletion behavior, and whether bot updates are handled through polling or a webhook. Keep the always-available bot update handler separate from the scheduled digest runner.
 - Redesign persistence around shared vacancy records and user-owned profiles, preferences, CVs, and user-vacancy matches. A match should have its own score, summary/verdict, and notification/delivery state for each user, so one user's result cannot suppress another user's alert.
 - Plan a safe migration from global job score/notification state, including treatment of existing data and duplicate vacancy identities.
+- Define location preferences separately from job-category/specialization preferences, including the supported choices (such as `Ukraine` and `Global remote`), how users discover/configure those choices, and how missing or ambiguous vacancy metadata is handled. The current source-level location selection is only a global configuration approximation; decide whether per-user selection should use provider coverage, vacancy location, or both.
 - Decide initial per-user preferences (such as role keywords, exclusions, and minimum score), source-selection boundaries, and safeguards for per-run scoring cost and volume.
 - Choose supported CV formats, upload-size limits, text extraction behavior, and handling for malformed or scanned files.
 - Store the original upload as a private Supabase Storage object and extracted text separately; define retention, replacement, and deletion behavior for both, plus handling of the redacted LLM input.
@@ -33,6 +34,7 @@ Vacancy filters are configurable in `filters.properties`; `FILTERS_CONFIG_PATH` 
 - A user can upload, replace, and delete a CV in the documented supported formats and size limits. The original is stored in a private Supabase Storage object and extracted text separately; unsupported, oversized, malformed, or unextractable files are rejected with a content-free explanation. Replacement and deletion remove the prior stored file and extracted text.
 - The Gemini request contains extracted CV text after the documented identifier-obfuscation step and never contains the original uploaded file. CV files, extracted text, identifiers, and credentials do not appear in application logs; retention periods and deletion behavior are documented.
 - Each CV and preference set belongs to one user, and the persistence model stores score, summary/verdict, and delivery state per unique user-vacancy match, not as shared vacancy state.
+- A user can select one or more supported locations and job categories; unsupported choices are rejected clearly, and digest eligibility excludes vacancies outside those choices according to the documented missing-metadata policy.
 - Given the same fetched vacancy and two users with different CVs or preferences, scoring and eligibility are evaluated independently and each notification contains only its recipient's qualifying matches. Re-running a digest does not resend a confirmed delivery; retry behavior for ambiguous Telegram API outcomes is documented and tested.
 - Database-policy tests with user-scoped access and repository/application tests using server-side service credentials demonstrate that one user cannot read or modify another user's profile, CV metadata/text, preferences, or matches.
 - A migration test or documented migration check demonstrates that existing single-user data is handled according to the approved migration plan. `CV_TEXT` and `TELEGRAM_CHAT_ID` either continue to work during the transition or have a documented and verified single-user migration path.
@@ -44,7 +46,7 @@ Vacancy filters are configurable in `filters.properties`; `FILTERS_CONFIG_PATH` 
 
 **User story:** As a job seeker, I want to choose supported job sources and company boards, so my digest reflects the places where I want to look for work.
 
-**Current behavior:** All provider entries are configured together in the `sources` array in `sources.json` and may have descriptive category tags such as Ukraine, freelance, global remote, or company career pages. Entries can be paused with `enabled: false`; the current examples select DOU, We Work Remotely, GitLab's Greenhouse board, Spotify's Lever board, and Remote OK. GitLab and Spotify are current configuration choices, not fixed company limitations in the provider adapters. Categories are organizational metadata and do not change fetching behavior.
+**Current behavior:** All provider entries are configured together in the `sources` array in `sources.json`. Each entry declares its geographic/source coverage in `locations`; the checked-in `filters.properties` selects `Ukraine`. Entries can also be paused with `enabled: false`; the current examples select DOU, Djinni, and freelance.ua for Ukraine. Location matching is source-level, not a check of each vacancy's actual location. GitLab and Spotify are current configuration choices, not fixed company limitations in the provider adapters.
 
 **Goal:** Make it straightforward for users to select the vacancy sources and supported company boards they want, without editing application code for already-supported providers.
 
