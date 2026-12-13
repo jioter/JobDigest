@@ -6,41 +6,59 @@ This document records planned improvements to make JobDigest easier to tailor an
 
 Vacancy filters are configurable in `filters.properties`; `FILTERS_CONFIG_PATH` can point to an environment-specific file. The file supports comma-separated `include`, `excludeInTitle`, and `preferredTerms` values.
 
-## 1. Provide a user-facing way to supply and securely store a CV
+## 1. Build a Telegram-first personalized digest
 
-**Current behavior:** The application requires `CV_TEXT` as an environment variable. CV content is private candidate data and must not be committed to the repository or treated as an application credential.
+**User problem:** Job seekers repeatedly check multiple sites and still worry they have missed relevant new roles; the current setup also asks each person to configure technical details before they can receive alerts.
 
-**Goal:** Allow a user to provide CV content as text or upload a file, without requiring them to put its contents in deployment-secret configuration, and store the CV securely in Supabase.
+**User story:** As a job seeker, I want to start a private chat with the bot, provide my CV and preferences, and receive alerts for relevant new vacancies, so I can spend less time searching and focus on deciding where to apply.
+
+**Current behavior:** JobDigest is a scheduled, single-user workflow configured with `CV_TEXT` and one `TELEGRAM_CHAT_ID`. Vacancy records and their score/notification state are shared rather than associated with individual candidates. There is no bot registration or CV upload flow.
+
+**Goal:** Let a job seeker start a private conversation with the Telegram bot, provide a CV and basic job preferences, and receive personalized digests of new matching vacancies. Telegram is the first user-facing experience; a web UI is not required for this milestone. Keep the application workflows and data model independent of Telegram-specific update handling where practical, so a future UI can reuse them.
 
 **Design decisions to settle:**
-- Where CV submission happens (for example, a private interface or a local file workflow).
-- Which file types are accepted and how their text is extracted before storage and scoring.
-- How CV content is stored in Supabase, how long it is retained, and how a user can replace or delete it.
-- Authentication, authorization, transport security, and protection against access by other users.
-- Size limits and handling of malformed or scanned documents.
-- How sensitive personal data (including name, surname, phone number, address, and other contact details) is identified and obfuscated before any CV content is sent to the LLM, while retaining enough context for useful scoring.
+- Bind an account to the Telegram user and private-chat identifiers supplied when the user starts the bot. Do not require users to find or type their chat ID; request a phone number only if a later, explicit feature needs it and the user opts in.
+- Define private-chat onboarding, consent and data-use messaging, account stop/deletion behavior, and whether bot updates are handled through polling or a webhook. Keep the always-available bot update handler separate from the scheduled digest runner.
+- Redesign persistence around shared vacancy records and user-owned profiles, preferences, CVs, and user-vacancy matches. A match should have its own score, summary/verdict, and notification/delivery state for each user, so one user's result cannot suppress another user's alert.
+- Plan a safe migration from global job score/notification state, including treatment of existing data and duplicate vacancy identities.
+- Decide initial per-user preferences (such as role keywords, exclusions, and minimum score), source-selection boundaries, and safeguards for per-run scoring cost and volume.
+- Choose supported CV formats, upload-size limits, text extraction behavior, and handling for malformed or scanned files.
+- Store the original upload as a private Supabase Storage object and extracted text separately; define retention, replacement, and deletion behavior for both, plus handling of the redacted LLM input.
+- Design authorization and database policies for every user-owned record. Server-side service credentials bypass Supabase row-level security, so application queries must still scope every operation to the intended account.
+- Decide how direct identifiers (such as names, contact details, addresses, and social-profile URLs) are detected and obfuscated before Gemini requests; explain that obfuscation reduces exposure but cannot guarantee removal of all identifying information.
 
-**Acceptance outcomes:**
-- CV content is private, access-controlled, and never written to logs or committed to the repository.
-- The user can provide CV text or upload a supported file, update or remove their CV, with retention behavior clearly documented.
-- The CV is stored in Supabase with access restricted to its owner.
-- Personal identifiers and contact details are obfuscated before CV content is sent to the LLM; the original CV is not sent to the LLM.
-- Scoring uses the user's current CV, and extraction or validation errors are reported without exposing the content.
-- `CV_TEXT` remains a supported option or a migration path is documented.
+**Acceptance criteria:**
+- Starting the bot in a private chat creates or resumes an account bound to Telegram's supplied user and chat identifiers; onboarding never asks the user to enter a chat ID or phone number.
+- Before collecting a CV, onboarding states what data is collected, where it is used, and the applicable retention policy, and records the user's consent. A user can stop notifications; account deletion removes the user's profile, CV objects and text, preferences, matches, and other associated personal data according to the documented deletion policy.
+- A user can upload, replace, and delete a CV in the documented supported formats and size limits. The original is stored in a private Supabase Storage object and extracted text separately; unsupported, oversized, malformed, or unextractable files are rejected with a content-free explanation. Replacement and deletion remove the prior stored file and extracted text.
+- The Gemini request contains extracted CV text after the documented identifier-obfuscation step and never contains the original uploaded file. CV files, extracted text, identifiers, and credentials do not appear in application logs; retention periods and deletion behavior are documented.
+- Each CV and preference set belongs to one user, and the persistence model stores score, summary/verdict, and delivery state per unique user-vacancy match, not as shared vacancy state.
+- Given the same fetched vacancy and two users with different CVs or preferences, scoring and eligibility are evaluated independently and each notification contains only its recipient's qualifying matches. Re-running a digest does not resend a confirmed delivery; retry behavior for ambiguous Telegram API outcomes is documented and tested.
+- Database-policy tests with user-scoped access and repository/application tests using server-side service credentials demonstrate that one user cannot read or modify another user's profile, CV metadata/text, preferences, or matches.
+- A migration test or documented migration check demonstrates that existing single-user data is handled according to the approved migration plan. `CV_TEXT` and `TELEGRAM_CHAT_ID` either continue to work during the transition or have a documented and verified single-user migration path.
+- A user can complete onboarding, CV management, preference setup, and digest receipt through Telegram without a web UI; a web interface is not required for this milestone.
 
 ## 2. Make vacancy source and company selection intentional
+
+**User problem:** Users may only want vacancies from particular job boards or companies, but unclear source configuration can make it difficult to control which opportunities appear in their digest.
+
+**User story:** As a job seeker, I want to choose supported job sources and company boards, so my digest reflects the places where I want to look for work.
 
 **Current behavior:** All provider entries are configured together in the `sources` array in `sources.json` and may have descriptive category tags such as Ukraine, freelance, global remote, or company career pages. Entries can be paused with `enabled: false`; the current examples select DOU, We Work Remotely, GitLab's Greenhouse board, Spotify's Lever board, and Remote OK. GitLab and Spotify are current configuration choices, not fixed company limitations in the provider adapters. Categories are organizational metadata and do not change fetching behavior.
 
 **Goal:** Make it straightforward for users to select the vacancy sources and supported company boards they want, without editing application code for already-supported providers.
 
-**Acceptance outcomes:**
-- Users can enable, disable, add, or remove supported source entries through documented configuration.
-- Company-board identifiers (such as Greenhouse board names and Lever account names) are clearly documented and validated where practical.
-- The single `sources` array remains the source of truth; provider-specific top-level lists are not introduced.
-- Default company/source choices are documented and can be changed without modifying Java code.
+**Acceptance criteria:**
+- A user can enable, disable, add, or remove supported source entries by editing the documented `sources` array; configuration examples show each supported source type.
+- Required company-board identifiers (such as Greenhouse board names and Lever account names) are documented, and invalid or missing identifiers produce a clear configuration error rather than silently selecting the wrong board.
+- Source loading reads the single `sources` array; no provider-specific top-level source lists are introduced.
+- Default source choices are documented, and changing a source choice requires no Java code change.
 
 ## 3. Support specialization-aware job targeting
+
+**User problem:** Broad keyword filters can miss relevant roles or surface noisy matches when the same skill terms mean different things across job specializations.
+
+**User story:** As a job seeker, I want to select my job specialization and have matching consider its relevant skills and tools, so I can more easily spot suitable vacancies without sorting through as many irrelevant listings.
 
 **Current behavior:** Vacancy filtering uses general include and title-exclusion terms from `filters.properties`; it does not classify jobs by specialization or use specialization-specific skill vocabularies.
 
@@ -52,36 +70,21 @@ Vacancy filters are configurable in `filters.properties`; `FILTERS_CONFIG_PATH` 
 - How canonical skill names and aliases are maintained, including ambiguous abbreviations and terms that should only match in context.
 - Whether specialization selection affects vacancy filtering, scoring, or both, and how it interacts with the existing configurable filters.
 
-**Acceptance outcomes:**
-- Users can select from documented, validated job specializations without changing application code.
-- Each supported specialization has a maintainable skill/tool vocabulary with normalized aliases and a documented update process.
-- Ambiguous short terms do not create noisy matches unless their surrounding context supports the intended skill.
-- Existing filtering behavior remains available and works predictably alongside specialization-based targeting.
+**Acceptance criteria:**
+- A user can select any specialization in the documented supported list; unknown specialization values are rejected with a clear validation result, without requiring application-code changes to select a supported value.
+- Every supported specialization has a version-controlled skill/tool vocabulary, normalized aliases, and a documented update process.
+- Tests using representative vacancy examples show that ambiguous short terms match only when the configured contextual evidence for the intended skill is present.
+- Tests confirm existing include and title-exclusion filters retain their behavior when specialization targeting is enabled, and that specialization targeting does not bypass those filters.
 
-## 4. Provide a secure personal account and job cabinet
+## 4. Track job applications
 
-**Current behavior:** JobDigest is configured through environment variables and does not provide user accounts, a web interface, or user-specific vacancy and profile data.
+**User problem:** Once a user finds a promising vacancy, it is easy to lose track of whether they saved it, applied, or need to follow up.
 
-**Goal:** Provide an authenticated personal area where each user can manage their profile, CV, notification preferences, and vacancies without exposing personal data or settings to other users.
-
-**Design decisions to settle:**
-- Which interface and authentication approach to use, including whether OAuth is needed for the MVP.
-- How user identity, authorization, and data isolation are implemented for Supabase-backed records, including access policies and account deletion.
-- Whether notification credentials are stored at all; if needed, how they are encrypted and managed in a vault rather than exposed in the UI or logs.
-- Which personal data is necessary, how it is protected, and how long it is retained.
-- Which cabinet capabilities belong in the MVP versus later iterations.
-
-**Acceptance outcomes:**
-- Users can securely sign in and access only their own profile, CV, application records, and notification settings.
-- Personal data is protected in transit and at rest, and database access controls enforce per-user ownership.
-- Secrets are not committed, displayed unnecessarily, or logged; any persisted integration credentials use an explicitly selected secure storage mechanism.
-- Users can update their profile and remove their account and associated personal data according to documented retention behavior.
-
-## 5. Track job applications
+**User story:** As a job seeker, I want to record each application and its progress alongside the vacancy, so I can keep my job search organized and know what needs attention.
 
 **Current behavior:** JobDigest presents scored vacancies but does not track which vacancies a user has applied to or the progress of those applications.
 
-**Goal:** Let each user manage an application pipeline in their personal cabinet, linked to the relevant vacancy and company, with status and application materials in one place.
+**Goal:** After personalized accounts and matches exist, let each user track application progress against the relevant vacancy. This is a later capability and should work through the Telegram-first experience initially; a future UI may provide another view of the same records.
 
 **Design decisions to settle:**
 - Which statuses and transitions to support (for example, saved, planned, applied, interview, offer, rejected, or withdrawn), and whether users can customize them.
@@ -90,33 +93,18 @@ Vacancy filters are configurable in `filters.properties`; `FILTERS_CONFIG_PATH` 
 - Whether application history is retained when a vacancy is removed and how users can edit or delete records.
 - Whether export or synchronization with Notion is useful; treat it as a separate optional integration rather than a prerequisite for the tracker.
 
-**Acceptance outcomes:**
-- A user can add a vacancy to their application list and update its status over time.
-- Each application is associated with its user and, where available, the corresponding vacancy and company; duplicate or unavailable vacancy cases remain manageable.
-- The user can view and edit application dates, feedback, cover-letter content, and notes without those records being visible to other users.
-- Users can search or filter their application list by company and status and can remove an application record.
-- Notion export is not required for the initial tracker and, if pursued, has separate authorization, data-sharing, and export behavior requirements.
+**Acceptance criteria:**
+- A user can create an application record for a vacancy and update it through each status in the documented status model; invalid transitions or statuses are rejected according to the documented rules.
+- Each application is owned by exactly one user and links to the corresponding vacancy/company when available; duplicate or unavailable vacancies can still be identified and managed without losing the application record.
+- A user can view and edit the supported application details (including dates, feedback, cover-letter content, and notes); authorization tests confirm another user cannot read or modify those details.
+- Search and status/company filters return only the user's matching application records, and deleting a record removes it from subsequent queries.
+- Notion export is outside the initial tracker acceptance scope; if implemented later, it has separate authorization, data-sharing, and export criteria.
 
-## 6. Configure notification preferences in the personal cabinet
+## 5. Prepare a tailored cover-letter draft
 
-**Current behavior:** Job notifications are delivered through Telegram.
+**User problem:** Turning a vacancy and a candidate's relevant experience into a focused cover letter takes time, and generic drafts may not reflect the actual role or candidate.
 
-**Goal:** Let users configure their notification destination through the personal cabinet, retaining Telegram as a viable MVP channel and allowing additional channels to be added later.
-
-**Design decisions to settle:**
-- Whether Telegram is sufficient for the MVP and which additional channels (such as Slack, Viber, or Discord) to prioritize.
-- How users select and configure one or more notification channels in the interface.
-- Which channel-specific credentials, destinations, and message-format limitations need configuration.
-- Whether delivery failures in one channel should affect delivery through other configured channels.
-
-**Acceptance outcomes:**
-- Users can configure Telegram through the cabinet for the MVP, without requiring manual environment-variable setup for each user.
-- Additional supported channels can be configured without requiring changes to the digest workflow.
-- Credentials and deployment-specific destination values are handled securely and are never logged.
-- Notifications communicate the same job information across supported channels, adapting formatting to each service as needed.
-- Existing Telegram notification behavior remains supported.
-
-## 7. Prepare a tailored cover-letter draft
+**User story:** As a job seeker, I want a draft based on the job overview and my match to the role, so I can prepare a relevant letter faster while reviewing and editing it myself.
 
 **Current behavior:** JobDigest scores vacancies against a candidate CV and provides a match summary, but does not prepare application materials.
 
@@ -127,17 +115,17 @@ Vacancy filters are configurable in `filters.properties`; `FILTERS_CONFIG_PATH` 
 - How CV and job-description data are handled, retained, and protected when generating drafts.
 - How the draft is presented, edited, and exported without submitting an application automatically.
 
-**Acceptance outcomes:**
-- A draft is relevant to the specific job overview and candidate match.
-- Draft content is grounded in the supplied job and candidate information and does not invent experience or qualifications.
-- The candidate can review and edit the draft before using it; generation never submits an application automatically.
-- Sensitive CV and job data are handled securely and are not written to logs.
+**Acceptance criteria:**
+- For a representative set of job/CV fixtures, a reviewer can trace each draft's role-specific claims to the supplied job overview or candidate information; the review procedure and fixtures are documented.
+- The same review confirms drafts do not claim skills, experience, or qualifications absent from the supplied candidate information, and unsupported or missing information is not filled in as fact.
+- A candidate can review and edit a draft before use; generating a draft does not submit an application or contact an employer.
+- Sensitive CV and job data are excluded from application logs, and tests or review checks verify that logging and error paths do not include their contents.
 
 ## Suggested order
 
-1. Clarify and improve source/company selection through the existing `sources` array.
-2. Define specialization-aware job targeting and maintain its vocabulary from active vacancy data.
-3. Settle the secure account, authorization, and personal-data model that the cabinet, CV storage, and application tracker depend on.
-4. Design CV submission only after privacy, storage, and access-control decisions are settled.
-5. Deliver a focused cabinet MVP with Telegram preferences and application tracking; defer additional channels until prioritized.
-6. Explore tailored cover-letter drafts after candidate-profile privacy and generation boundaries are defined; consider Notion export separately after the tracker is established.
+1. Design the user-to-CV-to-vacancy data model, privacy boundaries, and migration from the current single-user schema before changing persistence.
+2. Implement private Telegram onboarding, consent, account binding, stop/deletion controls, and the bot update handler.
+3. Add secure CV upload, extraction, private storage, replacement/deletion, and identifier obfuscation for Gemini.
+4. Deliver per-user preferences, scoring, match records, and idempotent personalized Telegram digests while reusing shared vacancy fetching.
+5. Improve source/company selection and specialization-aware targeting through the existing source configuration and validated user preferences.
+6. Add application tracking and tailored cover-letter drafts only after user-scoped matches and CV privacy are established; treat additional notification channels and a web UI as later extensions.

@@ -25,9 +25,14 @@ The digest only covers configured sources and runs when the application is sched
 ## Current limitations
 
 - Telegram is the only implemented notification channel.
+- The current workflow is single-user and configured through environment variables; Telegram self-registration, CV uploads, and per-user matches are planned, not implemented.
 - Coverage depends on the enabled sources, their availability, and how often the digest runs; it is not a real-time feed of every job on the market.
 - Scores are prioritization aids, not a guarantee of role fit or a substitute for reviewing the full vacancy.
 - Cover-letter preparation is a proposed backlog item, not a current feature.
+
+## Planned product direction
+
+The next product milestone is a private Telegram-first onboarding and personalized digest flow, including user-to-CV-to-vacancy data isolation. A web UI may be added later as another interface to the application workflows; it is not part of the initial milestone. See [`BACKLOG.md`](BACKLOG.md) for scope and acceptance outcomes.
 
 ## Main components
 

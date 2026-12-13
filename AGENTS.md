@@ -25,6 +25,7 @@
 - Use SLF4J parameterized logging. Do not write directly to stdout/stderr, log exception stack traces for routine failures, or include credentials in logs.
 - Keep abstractions as small as needed; avoid speculative frameworks and duplicate helpers.
 - Preserve existing behavior unless a change is part of the task, and cover meaningful logic changes with JUnit tests.
+- Before implementing a backlog feature, map each relevant acceptance criterion to a verification step (automated test, integration/security check, or documented manual review). Keep implementation within that scope; before completion, run each verification and report any unmet or unverified criterion. Not every criterion needs an automated test.
 - Run `mvn test` before submitting application changes. Do not weaken or remove tests to make a build pass.
 
 ## Configuration and sensitive data
