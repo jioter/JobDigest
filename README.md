@@ -1,23 +1,42 @@
 # JobDigest
 
-JobDigest collects vacancies from configured job boards and RSS feeds, filters them by keywords, scores all relevant jobs locally against a candidate CV, uses Gemini to refine the strongest matches, stores results in Supabase, and sends qualifying jobs to Telegram.
+**Tired of continuously searching job aggregators for new offers? Set up a digest and get notified when roles matching your interests appear.**
 
-## Requirements
+JobDigest checks the job boards and RSS feeds you choose, filters out roles that do not fit, compares relevant vacancies with your CV, and sends qualifying matches to Telegram. Spend less time refreshing sites and more time reviewing new opportunities across your configured sources.
+
+## What it helps you do
+
+- **Follow more of the market in one place:** collect vacancies from supported boards and RSS feeds on each digest run.
+- **Cut down irrelevant results:** include roles by keyword and exclude unwanted terms from job titles.
+- **Prioritize jobs that fit you:** compare vacancies with your CV, then optionally use Gemini to refine the strongest local matches.
+- **Act on new matches sooner:** receive Telegram notifications for jobs that meet your score threshold.
+- **Keep results between runs:** store vacancies and their scores, summaries, and notification state in Supabase.
+
+See [`FEATURE_MAP.md`](FEATURE_MAP.md) for how a digest run works and what is currently supported. The project is licensed under the [MIT License](LICENSE).
+
+<details>
+<summary>Setup and configuration (for people running JobDigest)</summary>
+
+### Requirements
 
 - Java 21
 - Maven 3.9 or later
 - A Supabase project with the `jobs` table expected by the application
 - Gemini API access and a Telegram bot/chat
 
-## Configuration
+### Configure sources and filters
 
-Configure vacancy providers and scoring limits in `sources.json`; keep all providers in its single `sources` array. Each source can have a `categories` list for organization, such as `Ukraine`, `Freelance`, `Global remote`, `Company career pages`, or `Specialist`; sources can belong to more than one category. Categories are descriptive only and do not affect fetching or scoring. Configure keyword filters in `filters.properties` using comma-separated values for `include`, `excludeInTitle`, and `preferredTerms`. For example, add role-specific terms to `preferredTerms` to adapt local scoring to another candidate profile; these receive the same strong weighting as technologies (designers might use `Figma`, `prototyping`, `accessibility`, and `design systems`). `include` and `excludeInTitle` filter vacancies before scoring, so use terms relevant to desired roles or those jobs will never reach the scorer. Empty or omitted filter values mean no terms for that filter. Local scoring emphasizes named technologies by default, while Gemini evaluates vacancies against the actual CV and does not assume a software-engineering target role. `maxScoredPerRun` limits the number of unscored vacancies processed per run, and `maxGeminiPerRun` limits how many locally ranked vacancies Gemini refines (default: 5; set to 0 to disable Gemini scoring). Every provider entry belongs to the `sources` list; supported `type` values are `rss`, `greenhouse`, `lever`, and `remoteok`. Set `enabled` to `false` to pause an entry without removing it.
+Configure vacancy providers and scoring limits in `sources.json`; keep all providers in its single `sources` array. Supported `type` values are `rss`, `greenhouse`, `lever`, and `remoteok`. Set `enabled` to `false` to pause a source without removing it. Optional `categories` are descriptive only and do not affect fetching or scoring.
 
-Provide secrets and runtime overrides through environment variables:
+Configure comma-separated `include`, `excludeInTitle`, and `preferredTerms` in `filters.properties`. Include terms match job titles or descriptions; excluded terms match titles. `preferredTerms` can adapt local scoring to a candidate profile (for example, designers might use `Figma`, `prototyping`, `accessibility`, and `design systems`). Empty or omitted values mean no terms for that filter. Local scoring emphasizes named technologies and preferred terms; Gemini can refine the strongest local matches against the CV. Set `maxGeminiPerRun` to `0` to disable Gemini scoring. `maxScoredPerRun` and `maxGeminiPerRun` control per-run limits.
+
+### Environment variables
+
+Provide secrets and runtime overrides through environment variables. Keep CV text and credentials in a secret store, never in the repository.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `CV_TEXT` | Yes | Candidate CV text used for scoring; keep it in a secret store, not in the repository. |
+| `CV_TEXT` | Yes | Candidate CV text used for scoring. |
 | `SUPABASE_URL` | Yes | Supabase project URL. |
 | `SUPABASE_SERVICE_KEY` | Yes | Supabase service key. |
 | `GEMINI_API_KEY` | Yes | Gemini API key. |
@@ -35,8 +54,10 @@ For local execution, export the variables in your shell and run:
 mvn test exec:java
 ```
 
-The scheduled GitHub Actions workflow uses repository/environment secrets and runs unit tests before starting the digest. Making the repository public does not publish the stored secret values, but workflow logs are public and workflow code with access to secrets could expose them. Keep secrets in GitHub Actions secrets, never print them, and review workflow changes carefully.
+The scheduled GitHub Actions workflow uses repository/environment secrets and runs unit tests before starting the digest. Making the repository public does not publish stored secret values, but workflow logs are public and workflow code with access to secrets could expose them. Keep secrets in GitHub Actions secrets, never print them, and review workflow changes carefully.
+
+</details>
 
 ## Project map
 
-See [`FEATURE_MAP.md`](FEATURE_MAP.md) for the application flow and package responsibilities, [`BACKLOG.md`](BACKLOG.md) for planned improvements, and [`AGENTS.md`](AGENTS.md) for coding and refactoring conventions.
+See [`FEATURE_MAP.md`](FEATURE_MAP.md) for the application flow and package responsibilities and [`BACKLOG.md`](BACKLOG.md) for planned improvements.

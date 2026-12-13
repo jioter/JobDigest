@@ -1,14 +1,33 @@
 # Feature map
 
-## Vacancy digest flow
+JobDigest helps JobSeekers spend less time checking aggregators and more time evaluating relevant openings.
+It gathers vacancies from the sources you configure, filters and scores them against your profile, and sends qualifying matches through Telegram.
+The digest only covers configured sources and runs when the application is scheduled or started.
 
-1. `config.AppConfig` loads provider/scoring settings from `sources.json`, keyword filters from `filters.properties`, candidate CV text, credentials, and optional runtime overrides.
-2. `source.JobSourceRegistry` dispatches each enabled source entry to its provider adapter (`RssJobSource`, `GreenhouseJobSource`, `LeverJobSource`, or `RemoteOkJobSource`).
-3. `source.JobFilters` applies configured include terms and title exclusions.
-4. `integration.supabase.SupabaseJobRepository` inserts new vacancies and retrieves unscored rows.
-5. `integration.LocalJobScorer` estimates skill overlap for every unscored vacancy; `integration.HybridJobScorer` sends the highest-ranked matches (up to `maxGeminiPerRun`) to `integration.gemini.GeminiScorer` for refinement and falls back to local scores if Gemini fails.
-6. `integration.telegram.TelegramNotifier` formats and sends notifications above `minScore`; the repository stores each score and notification state.
-7. `application.JobDigestApplication` coordinates the flow; `Main` only starts it and reports fatal failures.
+## What it does for job seekers
+
+- **Consolidates job discovery:** checks configured RSS feeds and supported job boards instead of requiring repeated manual visits to each site.
+- **Reduces noise:** configurable include keywords and title exclusions keep out roles that are unlikely to be relevant.
+- **Makes a large list easier to prioritize:** scores vacancies for overlap with the candidate CV and can refine the strongest local matches with Gemini.
+- **Turns checking into an alert:** sends Telegram notifications when the score meets the configured threshold.
+- **Preserves progress across runs:** stores vacancies, scores, summaries, and notification state in Supabase; duplicate vacancy identities are ignored when saving.
+
+## How a digest run works
+
+1. `config.AppConfig` loads sources from `sources.json`, filters from `filters.properties`, the candidate CV, and runtime settings.
+2. `source.JobSourceRegistry` fetches vacancies from enabled RSS, Greenhouse, Lever, and Remote OK sources.
+3. `source.JobFilters` applies include keywords and title exclusions before saving relevant vacancies.
+4. `integration.supabase.SupabaseJobRepository` stores new vacancies and retrieves unscored ones for processing; existing vacancy identities are not inserted again.
+5. `integration.LocalJobScorer` estimates CV/vacancy overlap. `integration.HybridJobScorer` may send the top positive local matches (up to `maxGeminiPerRun`) to Gemini for refinement; if Gemini refinement fails, local scores are retained.
+6. `integration.telegram.TelegramNotifier` sends vacancies that meet `minScore`. Scores, summaries, verdicts, and notification state are then stored in Supabase.
+7. `application.JobDigestApplication` coordinates the flow; `Main` starts it and reports fatal failures.
+
+## Current limitations
+
+- Telegram is the only implemented notification channel.
+- Coverage depends on the enabled sources, their availability, and how often the digest runs; it is not a real-time feed of every job on the market.
+- Scores are prioritization aids, not a guarantee of role fit or a substitute for reviewing the full vacancy.
+- Cover-letter preparation is a proposed backlog item, not a current feature.
 
 ## Main components
 
