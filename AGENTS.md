@@ -28,6 +28,11 @@
 - Before implementing a backlog feature, map each relevant acceptance criterion to a verification step (automated test, integration/security check, or documented manual review). Keep implementation within that scope; before completion, run each verification and report any unmet or unverified criterion. Not every criterion needs an automated test.
 - Run `mvn test` before submitting application changes. Do not weaken or remove tests to make a build pass.
 
+## Automated architecture checks
+
+- The pull-request workflow runs `mvn test`, including checks that limit `Main` dependencies to the application, logging, and JDK packages; prevent domain and lower-level packages from depending on `application`; and keep Java package declarations aligned with their source paths.
+- These checks cover objective architectural boundaries; judgment-based conventions in this guide still require review.
+
 ## Configuration and sensitive data
 
 - Never commit CV content, API keys, bot tokens, or service credentials.

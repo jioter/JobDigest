@@ -54,7 +54,17 @@ For local execution, export the variables in your shell and run:
 mvn test exec:java
 ```
 
-The scheduled GitHub Actions workflow uses repository/environment secrets and runs unit tests before starting the digest. Making the repository public does not publish stored secret values, but workflow logs are public and workflow code with access to secrets could expose them. Keep secrets in GitHub Actions secrets, never print them, and review workflow changes carefully.
+The scheduled GitHub Actions workflow uses repository/environment secrets and runs unit tests before starting the digest. Making the repository public does not publish stored secret values: the public can view and fork the code, but only collaborators with write access can push branches to this repository. Workflow logs are public, and workflow code with access to secrets could expose them, so never print secrets and review workflow changes carefully.
+
+Pull requests targeting `main` run the `test` job in `.github/workflows/pr-checks.yml`; that workflow has no secrets and only read access to repository contents. The secret-using digest workflow is restricted to `main`. These workflow checks do not prevent direct pushes on their own. To require pull requests, configure a repository ruleset in GitHub under **Settings → Rules → Rulesets**:
+
+- Target the `main` branch and set the ruleset to **Active**.
+- Require a pull request before merging and at least one approval.
+- Require the `test` job from `.github/workflows/pr-checks.yml` to pass.
+- Block force pushes and branch deletion; do not add bypass actors if administrators should also follow the rule.
+- Under **Settings → Environments → prod**, restrict deployments to `main` so environment secrets are not available to runs on other branches.
+
+Keep the `prod` environment unattended if scheduled digest runs should continue without manual approval. Repository administrators can change these settings, and no workflow can substitute for enforcing branch rules in GitHub settings.
 
 </details>
 
