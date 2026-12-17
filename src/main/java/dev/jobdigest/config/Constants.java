@@ -33,6 +33,7 @@ public final class Constants {
     public static final Duration GEMINI_REQUEST_TIMEOUT = Duration.ofSeconds(90);
     public static final int GEMINI_MAX_ATTEMPTS = 2;
     public static final int GEMINI_MAX_RETRY_DELAY_SECONDS = 60;
+    public static final int GEMINI_OUTPUT_TOKEN_LIMIT = 1024;
     public static final int GEMINI_DESCRIPTION_LIMIT = 1000;
     public static final int JOB_DESCRIPTION_LIMIT = 4000;
     public static final int JOBS_PER_DATABASE_BATCH = 50;

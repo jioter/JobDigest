@@ -106,6 +106,8 @@ class GeminiScorerTest {
 
             String systemPrompt = apiClient.readTree(requestBody.get())
                     .at("/systemInstruction/parts/0/text").asText();
+            assertEquals(1024, apiClient.readTree(requestBody.get())
+                    .at("/generationConfig/maxOutputTokens").asInt());
             assertTrue(systemPrompt.contains("candidate's actual skills and experience"));
             assertTrue(systemPrompt.contains("raw keyword overlap"));
             assertTrue(systemPrompt.contains("design, UX, or other specialist role"));
