@@ -12,6 +12,13 @@
 - `util` contains small reusable, side-effect-free helpers.
 - Keep tests in the matching package below `src/test/java`.
 
+## Project documentation and change workflow
+
+- Start at [`docs/README.md`](docs/README.md) for the architecture, flow, contract, security/privacy, and testing references.
+- For a feature or backlog item, write a change spec and map every acceptance criterion to verification before implementation; use the lightweight workflow in [`docs/workflow.md`](docs/workflow.md).
+- Record consequential architecture, persistence, security/privacy, or external-contract decisions as ADRs using [`docs/templates/adr.md`](docs/templates/adr.md). Do not create an ADR for routine implementation details.
+- Treat `FEATURE_MAP.md` as current behavior and `BACKLOG.md` as proposed behavior; never describe planned capabilities as already implemented.
+
 ## Refactoring and code conventions
 
 - Keep `Main` as a thin process entry point and `application` as the workflow coordinator; keep `domain` independent of I/O and external-system details inside `source`/`integration` adapters.

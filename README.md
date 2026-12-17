@@ -14,6 +14,8 @@ JobDigest checks the job boards and RSS feeds you choose, filters out roles that
 
 See [`FEATURE_MAP.md`](FEATURE_MAP.md) for how a digest run works and what is currently supported. The project is licensed under the [MIT License](LICENSE).
 
+For the architecture, external contracts, security/privacy baseline, testing strategy, and AI-assisted change workflow, see [`docs/README.md`](docs/README.md).
+
 <details>
 <summary>Setup and configuration (for people running JobDigest)</summary>
 
@@ -28,7 +30,7 @@ See [`FEATURE_MAP.md`](FEATURE_MAP.md) for how a digest run works and what is cu
 
 Configure vacancy providers and scoring limits in `sources.json`; keep all providers in its single `sources` array. Supported `type` values are `rss`, `greenhouse`, `lever`, and `remoteok`. Set `enabled` to `false` to pause a source without removing it, and declare its geographic coverage in `locations`. The comma-separated `locations` preference in `filters.properties` selects sources whose declared locations match; the checked-in file sets it to `Ukraine`. Its supported values are the union of the locations declared by the configured sources, and unknown values produce a configuration error. For example, set it to `Ukraine, Global remote` to include both. This is source-level selection, not per-vacancy location verification; sources without a matching `locations` value are not fetched.
 
-Configure comma-separated `include`, `excludeInTitle`, and `preferredTerms` in `filters.properties`. Include terms match job titles or descriptions; excluded terms match titles. `preferredTerms` can adapt local scoring to a candidate profile (for example, designers might use `Figma`, `prototyping`, `accessibility`, and `design systems`). Empty or omitted keyword lists mean no terms. The checked-in `locations=Ukraine` setting selects Ukrainian sources; if using a separate filters file, set `locations` there to select sources. Local scoring emphasizes named technologies and preferred terms; Gemini can refine the strongest local matches against the CV. Set `maxGeminiPerRun` to `0` to disable Gemini scoring. `maxScoredPerRun` and `maxGeminiPerRun` control per-run limits.
+Configure comma-separated `include`, `excludeInTitle`, and `preferredTerms` in `filters.properties`. Include terms match job titles or descriptions; excluded terms match titles. `preferredTerms` can adapt local scoring to a candidate profile (for example, designers might use `Figma`, `prototyping`, `accessibility`, and `design systems`). Empty or omitted keyword lists mean no terms. The checked-in `locations=Ukraine` setting selects Ukrainian sources; if using a separate filters file, set `locations` there to select sources. Local scoring emphasizes named technologies and preferred terms; Gemini can refine the strongest local matches against the CV. Each digest run batches the top five local matches into one Gemini scoring request, capped at 1024 generated tokens; only a rate-limit response can trigger one retry. Set `maxGeminiPerRun` to `0` to disable Gemini scoring or lower it to reduce usage further. `maxScoredPerRun` and `maxGeminiPerRun` control per-run limits.
 
 ### Environment variables
 
@@ -70,4 +72,4 @@ Keep the `prod` environment unattended if scheduled digest runs should continue 
 
 ## Project map
 
-See [`FEATURE_MAP.md`](FEATURE_MAP.md) for the application flow and package responsibilities and [`BACKLOG.md`](BACKLOG.md) for planned improvements.
+See [`FEATURE_MAP.md`](FEATURE_MAP.md) for the application flow and package responsibilities, [`BACKLOG.md`](BACKLOG.md) for planned improvements, and [`docs/README.md`](docs/README.md) for the engineering reference and change workflow.

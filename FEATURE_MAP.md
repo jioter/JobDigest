@@ -4,6 +4,8 @@ JobDigest helps JobSeekers spend less time checking aggregators and more time ev
 It gathers vacancies from the sources you configure, filters and scores them against your profile, and sends qualifying matches through Telegram.
 The digest only covers configured sources and runs when the application is scheduled or started.
 
+This file describes implemented behavior. See [`docs/flows.md`](docs/flows.md) for flow diagrams, [`docs/architecture.md`](docs/architecture.md) for package boundaries, and [`docs/contracts.md`](docs/contracts.md) for configuration and external-service contracts.
+
 ## What it does for job seekers
 
 - **Consolidates job discovery:** checks configured RSS feeds and supported job boards instead of requiring repeated manual visits to each site.
