@@ -98,8 +98,10 @@ public final class GeminiScorer implements JobScorer {
         String prompt = USER_PROMPT_TEMPLATE.formatted(candidateCv, vacancies);
         content.putArray("parts").addObject().put("text", prompt);
 
-        body.putObject("generationConfig").put("responseMimeType", "application/json")
-            .putObject("thinkingConfig").put("thinkingLevel", config.geminiThinking());
+        ObjectNode generationConfig = body.putObject("generationConfig");
+        generationConfig.put("responseMimeType", "application/json");
+        generationConfig.put("maxOutputTokens", Constants.GEMINI_OUTPUT_TOKEN_LIMIT);
+        generationConfig.putObject("thinkingConfig").put("thinkingLevel", config.geminiThinking());
         return body;
     }
 
