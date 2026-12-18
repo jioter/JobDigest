@@ -2,9 +2,9 @@
 
 ## Decision
 
-Use a lightweight, repository-specific, OpenSpec-inspired Markdown workflow. The project is a small Java application with one process and a small team; requirements, acceptance criteria, ADRs, and verification traceability provide the needed context without installing a workflow product or introducing a large multi-role ceremony. The workflow is stored in Git and should be usable by humans and AI agents alike. See [ADR-0001](decisions/0001-lightweight-change-workflow.md).
+Use a lightweight, repository-specific, OpenSpec-inspired Markdown workflow for requirements, acceptance criteria, ADRs, and verification traceability. The project is a small Java application with one process and a small team, so keep artifacts proportionate to change size and usable by humans and AI agents. See [ADR-0001](decisions/0001-lightweight-change-workflow.md) for the original decision and [ADR-0003](decisions/0003-ael-architecture-model.md) for the AEL addition.
 
-This is a custom workflow, not an installed OpenSpec/Spec Kit/GSD/BMAD implementation. It borrows the useful change-first idea—specify the desired behavior and verification before implementation—while keeping artifacts optional in proportion to change size.
+AEL supplements this workflow with typed system architecture contracts under `.ael/` and installed agent skills. It does not replace change specs, acceptance-criterion verification, `mvn test`, or human review, and it introduces no application runtime/build dependency. ADR-0001 remains historical context: its Markdown-first decision continues, while its original no-CLI choice is superseded by ADR-0003.
 
 ## Lifecycle
 
@@ -44,6 +44,7 @@ flowchart TD
 - Keep implementation within the approved scope and existing package boundaries. Prefer existing interfaces and shared `ApiClient`; do not introduce new frameworks or abstractions without a demonstrated need.
 - Preserve existing behavior outside the change. Add/update tests for meaningful logic and keep test data synthetic.
 - Run the exact checks mapped from the criteria, then `mvn test` for application code changes. Never weaken or remove a test just to make the suite pass.
+- When changing `.ael/`, run `ael check`. AEL v0.3.0 does not index Java, so its checks do not enforce Java import boundaries or verify Java behavior; use Maven tests and human review for those.
 - Update the architecture, flow, contract, security, testing, `FEATURE_MAP.md`, or `BACKLOG.md` references affected by the delivered behavior. Do not mark a criterion complete without recorded verification evidence.
 
 ### 4. Review and operate
