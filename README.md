@@ -1,8 +1,8 @@
 # JobDigest
 
-** Tired of continuously searching Job aggregators for new offers? **
+**Tired of continuously searching Job aggregators for new offers?**
 
-** Set up a Digest and get Notified when roles matching your interests appear.**
+**Set up a Digest and get Notified when roles matching your interests appear.**
 
 JobDigest checks the job boards and RSS feeds you choose, filters out roles that do not fit, compares relevant vacancies with your CV, and sends qualifying matches to Telegram. Spend less time refreshing sites and more time reviewing new opportunities across your configured sources.
 
